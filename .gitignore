@@ -1,5 +1,6 @@
 bin/
 obj/
+Directory.Build.user.props
 .vs/
 *.user
 *.suo

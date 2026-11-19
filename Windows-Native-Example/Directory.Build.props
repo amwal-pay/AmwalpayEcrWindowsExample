@@ -1,5 +1,9 @@
 <Project InitialTargets="EcrSdkProjectExists">
 
+  <!-- Machine-local overrides. Gitignored. See Directory.Build.user.props.example. -->
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.user.props"
+          Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.user.props')" />
+
   <!--
     Where the sample gets the ECR SDK — the counterpart of `ecrSdkDependency` in
     the Kotlin sample's gradle.properties.

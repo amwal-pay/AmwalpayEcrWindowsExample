@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Copy to Directory.Build.user.props (gitignored) to override the shared defaults
+    on this machine. Leave a property out to keep the value in Directory.Build.props.
+
+      project    build against the SDK checkout next to this repository
+      nuget      PackageReference AmwalPay.Ecr $(EcrSdkVersion) from nuget.org
+  -->
+  <PropertyGroup>
+    <EcrSdkDependency>project</EcrSdkDependency>
+    <EcrSdkProjectPath>$(MSBuildThisFileDirectory)..\..\AmwalECR-Windows\src\AmwalPay.Ecr\AmwalPay.Ecr.csproj</EcrSdkProjectPath>
+  </PropertyGroup>
+</Project>
