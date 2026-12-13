@@ -40,6 +40,34 @@ public class TransactionLifecycleTests
     }
 
     [Fact]
+    public async Task A_sale_sends_the_custom_fields_typed_in_order_and_skips_blank_rows()
+    {
+        using var h = new Harness();
+        var rows = new[]
+        {
+            new { label = " Table ", value = "12" },
+            new { label = "", value = "" },
+            new { label = "الملاحظة", value = "بدون بصل" },
+        };
+
+        var id = await h.StartOkAsync(Harness.Sale(customFields: rows));
+        await h.WaitFinishedAsync(id);
+
+        var sent = Assert.Single(h.Terminal.Sent("SALE"));
+        Assert.Equal("{\"Table\":\"12\",\"الملاحظة\":\"بدون بصل\"}", sent["customField"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_sale_without_custom_fields_sends_no_customField()
+    {
+        using var h = new Harness();
+
+        await h.WaitFinishedAsync(await h.StartOkAsync(Harness.Sale()));
+
+        Assert.False(Assert.Single(h.Terminal.Sent("SALE")).AsObject().ContainsKey("customField"));
+    }
+
+    [Fact]
     public async Task A_running_transaction_reports_the_configured_timeout_and_what_is_left_of_it()
     {
         using var h = new Harness();

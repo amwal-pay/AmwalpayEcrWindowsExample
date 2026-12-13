@@ -131,6 +131,12 @@ public sealed record TransactionRequest
     /// <summary>Optional reference for a new sale; blank lets the app generate one.</summary>
     public string MerchantReference { get; init; } = "";
 
+    /// <summary>
+    /// Lines for the sale's receipt, in print order. Empty for any other
+    /// operation, and for a sale sent without them.
+    /// </summary>
+    public IReadOnlyList<EcrCustomField> CustomFields { get; init; } = Array.Empty<EcrCustomField>();
+
     /// <summary>Whether this names its original by reference rather than receipt number.</summary>
     public bool LooksUpByReference => !string.IsNullOrWhiteSpace(OriginalReference);
 }

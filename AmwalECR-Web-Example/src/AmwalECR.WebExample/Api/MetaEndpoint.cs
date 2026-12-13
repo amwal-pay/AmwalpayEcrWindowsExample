@@ -27,6 +27,10 @@ public static class MetaEndpoint
                 AmountLimits.MaxDigits),
             TransactionFormState.MerchantReferenceMaxLength,
             TransactionFormState.ReceiptNumberMaxLength,
+            new CustomFieldsMeta(
+                EcrCustomField.MaxFields,
+                EcrCustomField.MaxLabelLength,
+                EcrCustomField.MaxValueLength),
             EcrConfig.DefaultPort,
             DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))));
 
@@ -43,6 +47,7 @@ public static class MetaEndpoint
                 layouts[$"{(other ? 1 : 0)}{(byReference ? 1 : 0)}"] = new FieldLayout(
                     Amount: type.RequiresAmount(),
                     MerchantReference: form.ShowMerchantReference,
+                    CustomFields: form.ShowCustomFields,
                     ReferenceSwitch: form.ShowReferenceSwitch,
                     OriginalReference: form.LooksUpByReference,
                     ReceiptNumber: form.ShowReceiptNumber,

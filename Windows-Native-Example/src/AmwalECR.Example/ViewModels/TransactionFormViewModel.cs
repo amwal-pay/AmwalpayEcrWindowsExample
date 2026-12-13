@@ -1,6 +1,8 @@
+using System.Collections.ObjectModel;
 using AmwalECR.Example.Core.Transaction;
 using AmwalPay.Ecr;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AmwalECR.Example.ViewModels;
 
@@ -16,6 +18,12 @@ namespace AmwalECR.Example.ViewModels;
 public sealed class TransactionFormViewModel : ObservableObject
 {
     private TransactionFormState _state = new();
+
+    public TransactionFormViewModel()
+    {
+        AddCustomFieldCommand = new RelayCommand(AddCustomField, () => _state.CanAddCustomField);
+        RemoveCustomFieldCommand = new RelayCommand<CustomFieldRowViewModel>(RemoveCustomField);
+    }
 
     public TransactionFormState State => _state;
 
@@ -35,7 +43,9 @@ public sealed class TransactionFormViewModel : ObservableObject
         // or code left over cannot travel with the next one.
         set
         {
-            if (value != _state.Type) Set(new TransactionFormState { Type = value });
+            if (value == _state.Type) return;
+            CustomFields.Clear();
+            Set(new TransactionFormState { Type = value });
         }
     }
 
@@ -85,6 +95,49 @@ public sealed class TransactionFormViewModel : ObservableObject
     public string? MerchantReferenceError => _state.Errors.MerchantReference;
 
     public bool HasMerchantReferenceError => MerchantReferenceError != null;
+
+    // Custom fields (sale).
+    //
+    // The rows are a stable collection: Set() refreshes every binding, and a list
+    // rebuilt on each keystroke would take the caret out of the box being typed in.
+
+    public bool ShowCustomFields => _state.ShowCustomFields;
+
+    public ObservableCollection<CustomFieldRowViewModel> CustomFields { get; } = new();
+
+    public string CustomFieldsTitle => $"Custom receipt fields ({CustomFields.Count}/{EcrCustomField.MaxFields})";
+
+    public string? CustomFieldsError => _state.Errors.CustomFields;
+
+    public bool HasCustomFieldsError => CustomFieldsError != null;
+
+    public RelayCommand AddCustomFieldCommand { get; }
+
+    public RelayCommand<CustomFieldRowViewModel> RemoveCustomFieldCommand { get; }
+
+    private void AddCustomField()
+    {
+        if (!_state.CanAddCustomField) return;
+        CustomFields.Add(new CustomFieldRowViewModel(SyncCustomFields));
+        SyncCustomFields();
+    }
+
+    private void RemoveCustomField(CustomFieldRowViewModel? row)
+    {
+        if (row == null || !CustomFields.Remove(row)) return;
+        SyncCustomFields();
+    }
+
+    /// <summary>Copies the rows into the state; an edit clears the fields' error.</summary>
+    private void SyncCustomFields()
+    {
+        Set(_state with
+        {
+            CustomFieldRows = CustomFields.Select(r => new CustomFieldRow(r.Label, r.Value)).ToList(),
+            Errors = _state.Errors with { CustomFields = null },
+        });
+        AddCustomFieldCommand.NotifyCanExecuteChanged();
+    }
 
     // Inquiry: by reference.
 
@@ -212,11 +265,49 @@ public sealed class TransactionFormViewModel : ObservableObject
     /// Shown once, then cleared so the next transaction starts fresh: the amount and
     /// the references are per transaction and must not linger into the next sale.
     /// </summary>
-    public void ClearAfterResult() =>
-        Set(_state with { AmountDigits = "", MerchantReference = "", OriginalReference = "" });
+    public void ClearAfterResult()
+    {
+        CustomFields.Clear();
+        Set(_state with
+        {
+            AmountDigits = "",
+            MerchantReference = "",
+            OriginalReference = "",
+            CustomFieldRows = Array.Empty<CustomFieldRow>(),
+        });
+        AddCustomFieldCommand.NotifyCanExecuteChanged();
+    }
 
     private static string Truncate(string value) =>
         value.Length <= TransactionFormState.MerchantReferenceMaxLength
             ? value
             : value[..TransactionFormState.MerchantReferenceMaxLength];
+}
+
+/// <summary>One editable row of the custom-field editor.</summary>
+public sealed class CustomFieldRowViewModel : ObservableObject
+{
+    private readonly Action _changed;
+    private string _label = "";
+    private string _value = "";
+
+    public CustomFieldRowViewModel(Action changed) => _changed = changed;
+
+    public string Label
+    {
+        get => _label;
+        set
+        {
+            if (SetProperty(ref _label, value ?? "")) _changed();
+        }
+    }
+
+    public string Value
+    {
+        get => _value;
+        set
+        {
+            if (SetProperty(ref _value, value ?? "")) _changed();
+        }
+    }
 }

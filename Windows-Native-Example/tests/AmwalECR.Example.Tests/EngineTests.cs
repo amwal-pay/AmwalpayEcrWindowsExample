@@ -344,6 +344,31 @@ public class TransactionEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_sale_sends_its_custom_fields_in_order()
+    {
+        using var terminal = new FakeTerminal(_ => FakeTerminal.Approved());
+        var request = Sale(reference: "ORDER-7") with
+        {
+            CustomFields = new[] { new EcrCustomField("Table", "12"), new EcrCustomField("الطاولة", "علي") },
+        };
+
+        await Run(Engine(terminal.Port), request);
+
+        var sent = Assert.Single(terminal.Requests);
+        Assert.Equal("{\"Table\":\"12\",\"الطاولة\":\"علي\"}", sent["customField"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_sale_without_custom_fields_sends_no_customField()
+    {
+        using var terminal = new FakeTerminal(_ => FakeTerminal.Approved());
+
+        await Run(Engine(terminal.Port), Sale(reference: "ORDER-8"));
+
+        Assert.False(Assert.Single(terminal.Requests).ContainsKey("customField"));
+    }
+
+    [Fact]
     public async Task An_inquiry_by_reference_names_the_original_reference()
     {
         using var terminal = new FakeTerminal(_ => FakeTerminal.Found());

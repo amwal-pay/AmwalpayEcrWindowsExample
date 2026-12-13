@@ -52,6 +52,16 @@
             <p class="caption" id="h-merchantReference">Optional. Your order or basket id; leave blank to auto-generate</p>
           </div>
 
+          <div class="field" data-field="customFields">
+            <div class="cf-head">
+              <span id="cf-title" class="cf-title">Custom receipt fields (0/10)</span>
+              <button id="cf-add" type="button" class="text compact">+ Add field</button>
+            </div>
+            <p class="caption" id="h-customFields">Optional. Printed on the terminal receipt, in this order.</p>
+            <div id="f-customFields" class="cf-rows" role="group" aria-labelledby="cf-title" aria-describedby="e-customFields h-customFields"></div>
+            <p class="error" id="e-customFields" hidden></p>
+          </div>
+
           <div class="field" data-field="referenceSwitch">
             <label class="check"><input id="f-lookUpByReference" type="checkbox"> Look up by reference</label>
           </div>
