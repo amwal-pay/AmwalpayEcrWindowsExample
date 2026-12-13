@@ -103,7 +103,12 @@ public sealed record TransactionFormBody(
     bool UseOtherTerminal,
     bool LookUpByReference,
     string? OriginalReference,
-    string? MerchantReference);
+    string? MerchantReference,
+    // Sale only: the rows of the custom-field editor, as typed, in print order.
+    IReadOnlyList<CustomFieldBody>? CustomFields = null);
+
+/// <summary>One row of the custom-field editor, as typed.</summary>
+public sealed record CustomFieldBody(string? Label, string? Value);
 
 public sealed record ReceiptView(bool ShowButton, bool Fetching, string? Url, string? Problem);
 
@@ -207,6 +212,7 @@ public sealed record TransactionView(
 public sealed record FieldLayout(
     bool Amount,
     bool MerchantReference,
+    bool CustomFields,
     bool ReferenceSwitch,
     bool OriginalReference,
     bool ReceiptNumber,
@@ -229,6 +235,9 @@ public sealed record OperationMeta(
 
 public sealed record ModeMeta(int Value, string Label, bool IpBased, bool Supported, string Hint, string Note);
 
+/// <summary>The SDK's custom-field limits, so the page caps its inputs the same way.</summary>
+public sealed record CustomFieldsMeta(int MaxFields, int MaxLabelLength, int MaxValueLength);
+
 public sealed record AmountMeta(string Min, string Max, int FractionDigits, int MaxDigits);
 
 public sealed record Meta(
@@ -238,6 +247,7 @@ public sealed record Meta(
     AmountMeta Amount,
     int MerchantReferenceMaxLength,
     int ReceiptNumberMaxLength,
+    CustomFieldsMeta CustomFields,
     int DefaultPort,
     string Today);
 

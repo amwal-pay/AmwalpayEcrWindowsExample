@@ -224,6 +224,14 @@ input.small { font-size: 11px; min-height: 32px; }
 
 .field .error, .field .caption { margin-top: 4px; padding-left: 2px; }
 
+/* Custom receipt fields: one label/value row each, in print order. */
+.cf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cf-title { font-size: 14px; font-weight: 600; color: var(--on-surface); }
+.cf-rows { display: grid; gap: 8px; margin-top: 8px; }
+.cf-rows:empty { display: none; }
+.cf-row { display: grid; grid-template-columns: 2fr 3fr auto; gap: 8px; align-items: center; }
+@media (max-width: 480px) { .cf-row { grid-template-columns: 1fr auto; } .cf-row .cf-value { grid-column: 1 / 2; } }
+
 /* Config card -------------------------------------------------------------------- */
 
 .card.config { margin-top: 12px; padding: 12px; }

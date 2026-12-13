@@ -51,6 +51,12 @@ public sealed record TransactionFormState
     /// <summary>Optional reference for a new sale; blank lets the app generate one.</summary>
     public string MerchantReference { get; init; } = "";
 
+    /// <summary>
+    /// Rows of the sale's custom-field editor, as typed: labels untrimmed, blank
+    /// rows included. <see cref="Validated"/> drops the blank rows and checks the rest.
+    /// </summary>
+    public IReadOnlyList<CustomFieldRow> CustomFieldRows { get; init; } = Array.Empty<CustomFieldRow>();
+
     public FormErrors Errors { get; init; } = new();
 
     public bool ShowOtherTerminalSwitch => Type.AllowsOtherTerminal();
@@ -62,6 +68,12 @@ public sealed record TransactionFormState
 
     /// <summary>Optional till reference for a new sale.</summary>
     public bool ShowMerchantReference => Type == EcrTransactionType.Sale;
+
+    /// <summary>Lines the terminal prints on the receipt, for a sale only.</summary>
+    public bool ShowCustomFields => Type == EcrTransactionType.Sale;
+
+    /// <summary>Another row may be added while there are fewer than the SDK allows.</summary>
+    public bool CanAddCustomField => CustomFieldRows.Count < EcrCustomField.MaxFields;
 
     public bool LooksUpByReference => ShowReferenceSwitch && LookUpByReference;
 
@@ -103,11 +115,14 @@ public sealed record TransactionFormState
             ? "Enter the reference the transaction was sent with"
             : null;
         var merchantRefError = ShowMerchantReference ? MerchantReferenceError(MerchantReference) : null;
+        var customFields = ShowCustomFields ? FilledCustomFields(CustomFieldRows) : new List<EcrCustomField>();
+        var customFieldsError = ShowCustomFields ? CustomFieldsError(customFields) : null;
         var terminalError = ShowOriginalTerminal && string.IsNullOrWhiteSpace(OriginalTerminalId)
             ? "Enter the terminal the original was taken on"
             : null;
 
-        var errors = new FormErrors(amountError, receiptError, terminalError, referenceError, merchantRefError);
+        var errors = new FormErrors(
+            amountError, receiptError, terminalError, referenceError, merchantRefError, customFieldsError);
         if (errors.Any) return (this with { Errors = errors }, null);
 
         var request = new TransactionRequest
@@ -126,9 +141,62 @@ public sealed record TransactionFormState
             MerchantReference = LooksUpByReference
                 ? ""
                 : ShowMerchantReference ? MerchantReference.Trim() : "",
+            CustomFields = customFields,
         };
         return (this with { Errors = new FormErrors() }, request);
     }
+
+    /// <summary>
+    /// The rows to send: a row with a blank label and an empty value is skipped,
+    /// a label is trimmed, a value is sent as typed.
+    /// </summary>
+    public static List<EcrCustomField> FilledCustomFields(IReadOnlyList<CustomFieldRow> rows)
+    {
+        var fields = new List<EcrCustomField>();
+        foreach (var row in rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.Label) && string.IsNullOrEmpty(row.Value)) continue;
+            fields.Add(new EcrCustomField(row.Label.Trim(), row.Value));
+        }
+        return fields;
+    }
+
+    /// <summary>
+    /// The rules the SDK enforces (it throws <see cref="ArgumentException"/>),
+    /// checked here so the operator is told which row to fix.
+    /// </summary>
+    public static string? CustomFieldsError(IReadOnlyList<EcrCustomField> fields)
+    {
+        if (fields.Count > EcrCustomField.MaxFields)
+        {
+            return $"At most {EcrCustomField.MaxFields} custom fields";
+        }
+        var labels = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < fields.Count; i++)
+        {
+            var row = i + 1;
+            var label = fields[i].Label;
+            var value = fields[i].Value;
+            if (label.Length == 0) return $"Custom field {row}: enter a label";
+            if (label.Length > EcrCustomField.MaxLabelLength)
+            {
+                return $"Custom field {row}: a label is at most {EcrCustomField.MaxLabelLength} characters";
+            }
+            if (value.Length > EcrCustomField.MaxValueLength)
+            {
+                return $"Custom field {row}: a value is at most {EcrCustomField.MaxValueLength} characters";
+            }
+            if (HasForbidden(label) || HasForbidden(value))
+            {
+                return $"Custom field {row}: no '&', '=', line breaks or tabs";
+            }
+            if (!labels.Add(label)) return $"Custom field {row}: the label \"{label}\" is already used";
+        }
+        return null;
+    }
+
+    private static bool HasForbidden(string text) =>
+        text.Any(c => c is '&' or '=' || c < (char)0x20 || c == (char)0x7F);
 
     /// <summary>The same rule the SDK enforces, so the operator hears it before sending.</summary>
     public static string? MerchantReferenceError(string value)
@@ -153,9 +221,13 @@ public sealed record FormErrors(
     string? ReceiptNumber = null,
     string? OriginalTerminalId = null,
     string? OriginalReference = null,
-    string? MerchantReference = null)
+    string? MerchantReference = null,
+    string? CustomFields = null)
 {
     public bool Any =>
         Amount != null || ReceiptNumber != null || OriginalTerminalId != null
-        || OriginalReference != null || MerchantReference != null;
+        || OriginalReference != null || MerchantReference != null || CustomFields != null;
 }
+
+/// <summary>One row of the custom-field editor, as typed.</summary>
+public sealed record CustomFieldRow(string Label = "", string Value = "");

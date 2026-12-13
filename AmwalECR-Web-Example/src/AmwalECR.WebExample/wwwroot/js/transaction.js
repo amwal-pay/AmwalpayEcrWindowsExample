@@ -21,6 +21,9 @@ export function initTransaction({ meta, onFinished, confirm }) {
     type: $('#f-type'),
     amount: $('#f-amount'),
     merchantReference: $('#f-merchantReference'),
+    customFields: $('#f-customFields'),
+    customFieldsTitle: $('#cf-title'),
+    addCustomField: $('#cf-add'),
     lookUpByReference: $('#f-lookUpByReference'),
     originalReference: $('#f-originalReference'),
     receiptNumber: $('#f-receiptNumber'),
@@ -44,7 +47,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
     linkLost: $('#link-lost'),
   };
   const groups = Object.fromEntries([...document.querySelectorAll('#txn-form [data-field]')].map((el) => [el.dataset.field, el]));
-  const errorFields = ['amount', 'merchantReference', 'originalReference', 'receiptNumber', 'originalTerminalId', 'type', 'terminal'];
+  const errorFields = ['amount', 'merchantReference', 'customFields', 'originalReference', 'receiptNumber', 'originalTerminalId', 'type', 'terminal'];
 
   const operations = new Map(meta.operations.map((op) => [op.value, op]));
 
@@ -81,6 +84,8 @@ export function initTransaction({ meta, onFinished, confirm }) {
       lookUpByReference: false,
       originalReference: '',
       merchantReference: '',
+      // Sale only: the rows of the custom-field editor, as typed, in print order.
+      customFields: [],
     };
   }
 
@@ -112,6 +117,8 @@ export function initTransaction({ meta, onFinished, confirm }) {
     els.originalTerminalId.value = form.originalTerminalId;
 
     show(groups.merchantReference, shown.merchantReference);
+    show(groups.customFields, shown.customFields);
+    renderCustomFields();
     show(groups.referenceSwitch, shown.referenceSwitch);
     show(groups.originalReference, shown.originalReference);
     show(groups.receiptNumber, shown.receiptNumber);
@@ -143,6 +150,64 @@ export function initTransaction({ meta, onFinished, confirm }) {
   }
 
   const setMessage = (text) => setText(els.message, text);
+
+  // Custom fields -----------------------------------------------------------------------
+  //
+  // Rows are rebuilt only when one is added or removed; typing updates the form in place,
+  // so the caret stays in the box being typed in. The server checks the rules (Core's
+  // TransactionFormState) and names the row to fix; here the inputs are only capped.
+
+  const limits = meta.customFields;
+
+  function renderCustomFields(focusLast = false) {
+    const rows = form.customFields.map((row, index) => {
+      const n = index + 1;
+      const label = h('input', {
+        type: 'text', class: 'cf-label', maxlength: limits.maxLabelLength, autocomplete: 'off',
+        spellcheck: 'false', placeholder: 'Label', 'aria-label': `Custom field ${n} label`,
+      });
+      const value = h('input', {
+        type: 'text', class: 'cf-value', maxlength: limits.maxValueLength, autocomplete: 'off',
+        placeholder: 'Value', 'aria-label': `Custom field ${n} value`,
+      });
+      label.value = row.label;
+      value.value = row.value;
+      label.addEventListener('input', () => editCustomField(index, { label: label.value }));
+      value.addEventListener('input', () => editCustomField(index, { value: value.value }));
+      const remove = h('button', {
+        type: 'button', class: 'text danger compact', 'aria-label': `Remove custom field ${n}`,
+        onclick: () => {
+          form.customFields = form.customFields.filter((_, at) => at !== index);
+          clearCustomFieldsError();
+          renderCustomFields();
+          (form.customFields.length ? els.customFields.querySelector('.cf-label') : els.addCustomField)?.focus();
+        },
+      }, 'Remove');
+      return h('div', { class: 'cf-row' }, label, value, remove);
+    });
+    els.customFields.replaceChildren(...rows);
+    setText(els.customFieldsTitle, `Custom receipt fields (${form.customFields.length}/${limits.maxFields})`);
+    els.addCustomField.disabled = form.customFields.length >= limits.maxFields;
+    if (focusLast) rows.at(-1)?.querySelector('.cf-label').focus();
+  }
+
+  function editCustomField(index, change) {
+    form.customFields = form.customFields.map((row, at) => (at === index ? { ...row, ...change } : row));
+    clearCustomFieldsError();
+  }
+
+  function clearCustomFieldsError() {
+    if (!errors.customFields) return;
+    delete errors.customFields;
+    renderErrors();
+  }
+
+  els.addCustomField.addEventListener('click', () => {
+    if (form.customFields.length >= limits.maxFields) return;
+    form.customFields = [...form.customFields, { label: '', value: '' }];
+    clearCustomFieldsError();
+    renderCustomFields(true);
+  });
 
   // Wiring the inputs ------------------------------------------------------------------
 
@@ -577,7 +642,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
     forget();
     api.acknowledge(id).catch(() => {});
     // Amount and references are per transaction and must not linger into the next sale.
-    form = { ...form, amountDigits: '', merchantReference: '', originalReference: '' };
+    form = { ...form, amountDigits: '', merchantReference: '', originalReference: '', customFields: [] };
     syncForm();
     if (els.amount.disabled) els.type.focus();
     else amountInput.focus();

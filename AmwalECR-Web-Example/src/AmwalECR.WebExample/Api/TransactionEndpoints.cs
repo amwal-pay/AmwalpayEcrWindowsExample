@@ -167,6 +167,7 @@ public static class TransactionEndpoints
         if (e.OriginalTerminalId != null) errors["originalTerminalId"] = e.OriginalTerminalId;
         if (e.OriginalReference != null) errors["originalReference"] = e.OriginalReference;
         if (e.MerchantReference != null) errors["merchantReference"] = e.MerchantReference;
+        if (e.CustomFields != null) errors["customFields"] = e.CustomFields;
         return errors;
     }
 }
@@ -198,6 +199,10 @@ public static class TransactionFormMapper
             // not cut here: Validated reports an over-long one, with its message.
             OriginalReference = Truncate(body.OriginalReference ?? ""),
             MerchantReference = body.MerchantReference ?? "",
+            // Not cut to the limits here: Validated reports which row breaks which rule.
+            CustomFieldRows = (body.CustomFields ?? Array.Empty<CustomFieldBody>())
+                .Select(f => new CustomFieldRow(f?.Label ?? "", f?.Value ?? ""))
+                .ToList(),
         }, null);
     }
 

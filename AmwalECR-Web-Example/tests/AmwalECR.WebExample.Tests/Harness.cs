@@ -140,12 +140,17 @@ internal sealed class Harness : IDisposable
     public Task<(HttpStatusCode Status, JsonNode? Body)> StartAsync(object? form = null) =>
         Client.PostJson("/api/transactions", form ?? Sale());
 
-    public static object Sale(string amountDigits = "1234", string? merchantReference = null, string serial = Serial) => new
+    public static object Sale(
+        string amountDigits = "1234",
+        string? merchantReference = null,
+        string serial = Serial,
+        object? customFields = null) => new
     {
         terminalSerial = serial,
         type = "Sale",
         amountDigits,
         merchantReference,
+        customFields,
     };
 
     /// <summary>Starts a transaction and returns its id.</summary>

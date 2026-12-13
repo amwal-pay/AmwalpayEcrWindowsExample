@@ -127,10 +127,12 @@ public class MetaTests
         var sale = operations["Sale"]["layouts"]!["00"]!;
         Assert.True(sale["amount"]!.GetValue<bool>());
         Assert.True(sale["merchantReference"]!.GetValue<bool>());
+        Assert.True(sale["customFields"]!.GetValue<bool>());
         Assert.False(sale["receiptNumber"]!.GetValue<bool>());
 
         var refund = operations["Refund"]["layouts"]!["00"]!;
         Assert.True(refund["amount"]!.GetValue<bool>());
+        Assert.False(refund["customFields"]!.GetValue<bool>());
         Assert.True(refund["receiptNumber"]!.GetValue<bool>());
         Assert.True(refund["originalDate"]!.GetValue<bool>());
         Assert.True(refund["otherTerminalSwitch"]!.GetValue<bool>());
@@ -173,6 +175,9 @@ public class MetaTests
         Assert.Equal(3, meta["amount"]!["fractionDigits"]!.GetValue<int>());
         Assert.Equal(AmountLimits.MaxDigits, meta["amount"]!["maxDigits"]!.GetValue<int>());
         Assert.Equal(32, meta["merchantReferenceMaxLength"]!.GetValue<int>());
+        Assert.Equal(10, meta["customFields"]!["maxFields"]!.GetValue<int>());
+        Assert.Equal(50, meta["customFields"]!["maxLabelLength"]!.GetValue<int>());
+        Assert.Equal(250, meta["customFields"]!["maxValueLength"]!.GetValue<int>());
         Assert.Equal(9100, meta["defaultPort"]!.GetValue<int>());
         Assert.Equal(DateTime.Today.ToString("yyyy-MM-dd"), meta["today"]!.GetValue<string>());
     }
@@ -250,6 +255,33 @@ public class FormValidationTests
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, status);
         Assert.Equal("A merchant reference is at most 32 characters", Error(body, "merchantReference"));
+    }
+
+    [Theory]
+    [InlineData("", "x", "Custom field 1: enter a label")]
+    [InlineData("A=B", "x", "Custom field 1: no '&', '=', line breaks or tabs")]
+    [InlineData("Note", "line\nbreak", "Custom field 1: no '&', '=', line breaks or tabs")]
+    public async Task A_custom_field_that_breaks_a_rule_is_named_and_nothing_is_sent(string label, string value, string error)
+    {
+        using var h = new Harness();
+
+        var (status, body) = await Post(h, Harness.Sale(customFields: new[] { new { label, value } }));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, status);
+        Assert.Equal(error, Error(body, "customFields"));
+        Assert.Empty(h.Terminal.Sent("SALE"));
+    }
+
+    [Fact]
+    public async Task Eleven_custom_fields_are_refused()
+    {
+        using var h = new Harness();
+        var eleven = Enumerable.Range(1, 11).Select(i => new { label = $"L{i}", value = "v" }).ToArray();
+
+        var (status, body) = await Post(h, Harness.Sale(customFields: eleven));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, status);
+        Assert.Equal("At most 10 custom fields", Error(body, "customFields"));
     }
 
     [Fact]

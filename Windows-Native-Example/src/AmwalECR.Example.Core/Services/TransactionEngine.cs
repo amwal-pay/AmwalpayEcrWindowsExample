@@ -183,7 +183,10 @@ public sealed class TransactionEngine
         var result = request.Type switch
         {
             EcrTransactionType.Sale => await session.SaleAsync(
-                request.Amount!.Value, reference, ct).ConfigureAwait(true),
+                request.Amount!.Value,
+                reference,
+                request.CustomFields.Count == 0 ? null : request.CustomFields,
+                ct).ConfigureAwait(true),
             EcrTransactionType.Void => await session.VoidAsync(
                 request.ReceiptNumber, request.OriginalTerminalId, reference, ct).ConfigureAwait(true),
             EcrTransactionType.Refund => await session.RefundAsync(

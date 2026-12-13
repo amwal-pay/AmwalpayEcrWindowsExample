@@ -230,4 +230,90 @@ public class TransactionFormStateTests
         Assert.False(fixedForm.Errors.Any);
         Assert.NotNull(request);
     }
+
+    private static TransactionFormState SaleWith(params (string Label, string Value)[] rows) =>
+        Form(EcrTransactionType.Sale) with
+        {
+            AmountDigits = "1000",
+            CustomFieldRows = rows.Select(r => new CustomFieldRow(r.Label, r.Value)).ToList(),
+        };
+
+    [Fact]
+    public void Custom_fields_are_offered_for_a_sale_only()
+    {
+        Assert.True(Form(EcrTransactionType.Sale).ShowCustomFields);
+        Assert.False(Form(EcrTransactionType.Void).ShowCustomFields);
+        Assert.False(Form(EcrTransactionType.Refund).ShowCustomFields);
+        Assert.False(Form(EcrTransactionType.Inquiry).ShowCustomFields);
+    }
+
+    [Fact]
+    public void Custom_fields_are_sent_in_order_with_labels_trimmed_and_values_as_typed()
+    {
+        var request = SaleWith((" Table ", "12"), ("Note", " no onions ")).Validated(Serial).Request!;
+
+        Assert.Equal(
+            new[] { new EcrCustomField("Table", "12"), new EcrCustomField("Note", " no onions ") },
+            request.CustomFields);
+    }
+
+    [Fact]
+    public void Blank_rows_are_skipped_and_an_empty_value_is_allowed()
+    {
+        var request = SaleWith(("", ""), ("Points", ""), ("  ", "")).Validated(Serial).Request!;
+
+        Assert.Equal(new[] { new EcrCustomField("Points", "") }, request.CustomFields);
+        Assert.Empty(SaleWith().Validated(Serial).Request!.CustomFields);
+    }
+
+    [Fact]
+    public void Another_type_sends_no_custom_fields_even_if_rows_were_typed()
+    {
+        var form = Form(EcrTransactionType.Void) with
+        {
+            ReceiptNumber = "000012",
+            CustomFieldRows = new[] { new CustomFieldRow("Table", "12") },
+        };
+
+        Assert.Empty(form.Validated(Serial).Request!.CustomFields);
+    }
+
+    [Theory]
+    [InlineData("", "x", "Custom field 1: enter a label")]
+    [InlineData("A=B", "x", "Custom field 1: no '&', '=', line breaks or tabs")]
+    [InlineData("Note", "a&b", "Custom field 1: no '&', '=', line breaks or tabs")]
+    [InlineData("Note", "line\nbreak", "Custom field 1: no '&', '=', line breaks or tabs")]
+    public void A_field_that_breaks_a_rule_is_not_sent(string label, string value, string error)
+    {
+        var (form, request) = SaleWith((label, value)).Validated(Serial);
+
+        Assert.Null(request);
+        Assert.Equal(error, form.Errors.CustomFields);
+    }
+
+    [Fact]
+    public void Lengths_count_and_duplicate_labels_are_refused()
+    {
+        Assert.Null(SaleWith((new string('L', 50), new string('V', 250))).Validated(Serial).Form.Errors.CustomFields);
+        Assert.Equal(
+            "Custom field 1: a label is at most 50 characters",
+            SaleWith((new string('L', 51), "")).Validated(Serial).Form.Errors.CustomFields);
+        Assert.Equal(
+            "Custom field 1: a value is at most 250 characters",
+            SaleWith(("L", new string('V', 251))).Validated(Serial).Form.Errors.CustomFields);
+        Assert.Equal(
+            "Custom field 2: the label \"Table\" is already used",
+            SaleWith(("Table", "1"), (" Table", "2")).Validated(Serial).Form.Errors.CustomFields);
+    }
+
+    [Fact]
+    public void Eleven_fields_are_refused_and_ten_can_be_added()
+    {
+        var ten = Enumerable.Range(1, 10).Select(i => ($"L{i}", "v")).ToArray();
+        var eleven = Enumerable.Range(1, 11).Select(i => ($"L{i}", "v")).ToArray();
+
+        Assert.False(SaleWith(ten).CanAddCustomField);
+        Assert.True(SaleWith(ten[..9]).CanAddCustomField);
+        Assert.Equal("At most 10 custom fields", SaleWith(eleven).Validated(Serial).Form.Errors.CustomFields);
+    }
 }
