@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using AmwalECR.Example.Core.Data;
 using AmwalECR.Example.Core.Transaction;
 using AmwalECR.WebExample.Hosting;
@@ -136,11 +137,16 @@ public static class TransactionEndpoints
             return Results.UnprocessableEntity(new FieldErrors(new Dictionary<string, string>(), string.Join("\n", config.Issues)));
         }
 
+        var (receiptTimeout, receiptTimeoutError) =
+            TransactionFormState.ParseReceiptTimeout(TransactionFormMapper.ReceiptTimeoutText(body.ReceiptTimeout));
+        if (receiptTimeoutError != null) return Fields(("receiptTimeout", receiptTimeoutError));
+
         return registry.Start(
             new TransactionRequest
             {
                 Type = EcrTransactionType.Settlement,
                 TerminalSerial = terminal.SerialNumber,
+                ReceiptTimeout = receiptTimeout,
             },
             config.UsesWebService,
             Math.Max(1, (int)config.EcrConfig.ResponseTimeout.TotalSeconds)) switch
@@ -168,6 +174,7 @@ public static class TransactionEndpoints
         if (e.OriginalReference != null) errors["originalReference"] = e.OriginalReference;
         if (e.MerchantReference != null) errors["merchantReference"] = e.MerchantReference;
         if (e.CustomFields != null) errors["customFields"] = e.CustomFields;
+        if (e.ReceiptTimeout != null) errors["receiptTimeout"] = e.ReceiptTimeout;
         return errors;
     }
 }
@@ -203,8 +210,22 @@ public static class TransactionFormMapper
             CustomFieldRows = (body.CustomFields ?? Array.Empty<CustomFieldBody>())
                 .Select(f => new CustomFieldRow(f?.Label ?? "", f?.Value ?? ""))
                 .ToList(),
+            ReceiptTimeoutText = ReceiptTimeoutText(body.ReceiptTimeout),
         }, null);
     }
+
+    /// <summary>
+    /// The result-screen time as text for <see cref="TransactionFormState.ParseReceiptTimeout"/>:
+    /// a JSON number as written (so 30.5 or 3e1 is refused there, not rounded here), a
+    /// string as typed, absent or null as blank. Anything else is kept as its JSON so
+    /// it is refused with the same message.
+    /// </summary>
+    public static string ReceiptTimeoutText(JsonElement? value) => value?.ValueKind switch
+    {
+        null or JsonValueKind.Undefined or JsonValueKind.Null => "",
+        JsonValueKind.String => value.Value.GetString() ?? "",
+        _ => value.Value.GetRawText(),
+    };
 
     private static IEnumerable<char> Digits(string? value) => (value ?? "").Where(c => c >= '0' && c <= '9');
 

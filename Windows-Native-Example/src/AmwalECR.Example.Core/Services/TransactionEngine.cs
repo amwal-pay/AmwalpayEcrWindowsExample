@@ -174,7 +174,7 @@ public sealed class TransactionEngine
 
         if (request.Type == EcrTransactionType.Settlement)
         {
-            var settlement = await session.SettlementAsync(reference, ct).ConfigureAwait(true);
+            var settlement = await session.SettlementAsync(reference, request.ReceiptTimeout, ct).ConfigureAwait(true);
             return settlement is EcrSettlement.Failed failed
                 ? new TransactionState.Failed(failed.Failure.Message)
                 : new TransactionState.Settled(settlement);
@@ -186,15 +186,17 @@ public sealed class TransactionEngine
                 request.Amount!.Value,
                 reference,
                 request.CustomFields.Count == 0 ? null : request.CustomFields,
+                request.ReceiptTimeout,
                 ct).ConfigureAwait(true),
             EcrTransactionType.Void => await session.VoidAsync(
-                request.ReceiptNumber, request.OriginalTerminalId, reference, ct).ConfigureAwait(true),
+                request.ReceiptNumber, request.OriginalTerminalId, reference, request.ReceiptTimeout, ct).ConfigureAwait(true),
             EcrTransactionType.Refund => await session.RefundAsync(
                 request.Amount!.Value,
                 request.ReceiptNumber,
                 request.TransactionDate,
                 request.OriginalTerminalId,
                 reference,
+                request.ReceiptTimeout,
                 ct).ConfigureAwait(true),
             _ => throw new InvalidOperationException($"{request.Type.DisplayName()} is not run from here"),
         };

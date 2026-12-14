@@ -369,6 +369,41 @@ public class TransactionEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_sale_sends_the_result_screen_time_as_a_number()
+    {
+        using var terminal = new FakeTerminal(_ => FakeTerminal.Approved());
+
+        await Run(Engine(terminal.Port), Sale(reference: "ORDER-9") with { ReceiptTimeout = 30 });
+
+        var sent = Assert.Single(terminal.Requests)["receiptTimeout"]!;
+        Assert.Equal(System.Text.Json.JsonValueKind.Number, sent.GetValueKind());
+        Assert.Equal(30, sent.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task A_sale_without_a_result_screen_time_sends_no_receiptTimeout()
+    {
+        using var terminal = new FakeTerminal(_ => FakeTerminal.Approved());
+
+        await Run(Engine(terminal.Port), Sale(reference: "ORDER-10"));
+
+        Assert.False(Assert.Single(terminal.Requests).ContainsKey("receiptTimeout"));
+    }
+
+    [Fact]
+    public async Task A_void_sends_the_result_screen_time()
+    {
+        using var terminal = new FakeTerminal(_ => FakeTerminal.Approved());
+
+        await Run(Engine(terminal.Port), new TransactionRequest
+        {
+            Type = EcrTransactionType.Void, TerminalSerial = "TW1", ReceiptNumber = "24", ReceiptTimeout = 5,
+        });
+
+        Assert.Equal(5, Assert.Single(terminal.Requests)["receiptTimeout"]!.GetValue<int>());
+    }
+
+    [Fact]
     public async Task An_inquiry_by_reference_names_the_original_reference()
     {
         using var terminal = new FakeTerminal(_ => FakeTerminal.Found());

@@ -31,8 +31,9 @@ or open `AmwalECR-Example.sln` in Visual Studio 2022 (17.8+) with
 | `project`         | `..\..\AmwalECR-Windows\src\AmwalPay.Ecr\AmwalPay.Ecr.csproj`, a sibling checkout of the SDK; override with `-p:EcrSdkProjectPath=<path to AmwalPay.Ecr.csproj>` |
 
 **Use `project`.** The samples open a USB cable with `SerialEcrChannel`, settle with
-`SettlementAsync`, check the Hub with `CheckReachabilityAsync`, and send receipt custom fields
-with `EcrCustomField`. Those members are in the
+`SettlementAsync`, check the Hub with `CheckReachabilityAsync`, send receipt custom fields
+with `EcrCustomField`, and set how long the terminal shows its result with `receiptTimeout`.
+Those members are in the
 SDK checkout and not in the published packages, so a default (`nuget`) build fails.
 
 ```powershell
@@ -129,6 +130,14 @@ COPY label. A row with a blank label and an empty value is skipped; a label is t
 sent as typed. The form checks the SDK's rules before sending (label 1 to 50 characters and
 unique, value up to 250, no `&`, `=`, line break or tab) and names the row to fix. The rows are
 cleared when the type changes and after a result.
+
+**Result screen (seconds)** (sale, void, refund, and the **Manual settlement** button). How long
+the terminal keeps its result up (approved, declined, or the settlement summary) before it goes
+back to its idle screen: a whole number from 1 to 60, sent as `receiptTimeout`. Blank leaves the
+terminal's own 15 seconds. The field takes digits only, and anything outside 1 to 60 is named
+under it before anything is sent; the terminal itself refuses a bad value with response code
+`30`. The value is kept between transactions and when the type changes. An inquiry has no result
+screen, so the field is hidden and a settlement started while it is hidden uses the default.
 
 **Amount entry** behaves like the terminal's: no decimal point is typed, digits shift in from
 the right against three fixed decimals (`1` -> `0.001`, `1 2 3 4` -> `1.234`), backspace removes

@@ -316,4 +316,62 @@ public class TransactionFormStateTests
         Assert.True(SaleWith(ten[..9]).CanAddCustomField);
         Assert.Equal("At most 10 custom fields", SaleWith(eleven).Validated(Serial).Form.Errors.CustomFields);
     }
+
+    // Result screen time.
+
+    [Theory]
+    [InlineData(EcrTransactionType.Sale, true)]
+    [InlineData(EcrTransactionType.Void, true)]
+    [InlineData(EcrTransactionType.Refund, true)]
+    [InlineData(EcrTransactionType.Inquiry, false)]
+    public void The_result_screen_time_is_offered_where_the_terminal_shows_a_result(EcrTransactionType type, bool shown)
+    {
+        Assert.Equal(shown, Form(type).ShowReceiptTimeout);
+    }
+
+    [Theory]
+    [InlineData("1", 1)]
+    [InlineData("30", 30)]
+    [InlineData("60", 60)]
+    [InlineData(" 45 ", 45)]
+    public void A_whole_number_from_1_to_60_is_sent(string typed, int expected)
+    {
+        var result = (Form(EcrTransactionType.Sale) with { AmountDigits = "1234", ReceiptTimeoutText = typed }).Validated(Serial);
+
+        Assert.Null(result.Form.Errors.ReceiptTimeout);
+        Assert.Equal(expected, result.Request!.ReceiptTimeout);
+    }
+
+    [Fact]
+    public void Blank_leaves_the_terminal_default()
+    {
+        var result = (Form(EcrTransactionType.Sale) with { AmountDigits = "1234" }).Validated(Serial);
+
+        Assert.Null(result.Request!.ReceiptTimeout);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("61")]
+    [InlineData("-5")]
+    [InlineData("1.5")]
+    [InlineData("30.0")]
+    [InlineData("abc")]
+    [InlineData("99999999999")]
+    public void Anything_else_is_refused_before_sending(string typed)
+    {
+        var result = (Form(EcrTransactionType.Sale) with { AmountDigits = "1234", ReceiptTimeoutText = typed }).Validated(Serial);
+
+        Assert.Null(result.Request);
+        Assert.Equal("Enter whole seconds from 1 to 60", result.Form.Errors.ReceiptTimeout);
+    }
+
+    [Fact]
+    public void An_inquiry_ignores_a_leftover_result_screen_time()
+    {
+        var result = (Form(EcrTransactionType.Inquiry) with { ReceiptNumber = "24", ReceiptTimeoutText = "abc" }).Validated(Serial);
+
+        Assert.NotNull(result.Request);
+        Assert.Null(result.Request!.ReceiptTimeout);
+    }
 }

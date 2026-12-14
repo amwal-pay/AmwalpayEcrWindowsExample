@@ -96,7 +96,8 @@ receipt, QR) plus:
   the server, `null` once finished); the page counts `m:ss` down from the server's value.
 - **Cancel only stops waiting.** A cancelled sale, void or refund becomes an unknown outcome
   with **Inquire by reference**, never "cancelled".
-- **Manual settlement** confirms, then `POST /api/transactions/settlement`. Wi-Fi and USB send
+- **Manual settlement** confirms, then `POST /api/transactions/settlement`, with the form's
+  **Result screen (seconds)** when it is shown. Wi-Fi and USB send
   `SETTLEMENT`; Web Service posts `/Ecr/settle`. The result is **Settled**, **Nothing to
   settle**, or **Not settled**. A lost answer is **Not completed**; repeat the call. Cancelling
   the wait returns to idle.
@@ -124,17 +125,17 @@ JSON in, JSON out. Mutating calls (`POST`, `PUT`, `DELETE`) **must** send
 
 | Route                                                           | Purpose                                                                                          |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `GET /api/meta`                                                 | Operations (SDK flags, per-combination field layouts), modes, environments, amount and custom-field limits, today |
+| `GET /api/meta`                                                 | Operations (SDK flags, per-combination field layouts), modes, environments, amount, custom-field and result-screen limits, today |
 | `GET/POST /api/terminals`, `PUT/DELETE /api/terminals/{serial}` | Terminals, keyed by serial                                                                       |
 | `GET /api/terminals/{serial}/config`                            | The config card: what the SDK plan makes of the terminal, before paying                          |
 | `GET /api/settings`, `PUT /api/settings/environment`            | Environment; never a key                                                                         |
 | `PUT/DELETE /api/settings/keys/{wifi\|webService}`              | Replace or clear a key (write-only)                                                              |
-| `GET/POST /api/transactions`                                    | Un-acknowledged runs (newest first); start one (`202`, `422`, `409`). A sale may carry `customFields: [{ label, value }]`; a broken row answers `422` with `errors.customFields` |
+| `GET/POST /api/transactions`                                    | Un-acknowledged runs (newest first); start one (`202`, `422`, `409`). A sale may carry `customFields: [{ label, value }]`; a broken row answers `422` with `errors.customFields`. A sale, void or refund may carry `receiptTimeout`, whole seconds 1 to 60 (a JSON number or the digits as typed; absent, `null` or `""` is the terminal's 15); anything else answers `422` with `errors.receiptTimeout` |
 | `GET /api/transactions/{id}`                                    | Poll the state                                                                                   |
 | `POST /api/transactions/{id}/cancel`                            | Stop waiting                                                                                     |
 | `POST /api/transactions/{id}/inquire`                           | Look an unknown outcome up by its reference                                                      |
 | `POST /api/transactions/{id}/receipt`                           | Fetch the e-receipt of an inquiry result (Wi-Fi and USB cable)                                   |
-| `POST /api/transactions/settlement`                             | Close the current batch (`202`, same poll as a sale)                                            |
+| `POST /api/transactions/settlement`                             | Close the current batch (`202`, same poll as a sale). Optional `receiptTimeout`, as for a sale |
 | `POST /api/transactions/reachability`                           | Web Service only: `{ reachable, message }`. Does not start a transaction                         |
 | `POST /api/transactions/{id}/close-receipt`                     | Ask the terminal to put its receipt away                                                         |
 | `DELETE /api/transactions/{id}`                                 | The operator has read the result (`409` while running)                                           |

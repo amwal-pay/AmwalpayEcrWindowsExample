@@ -57,6 +57,43 @@ public class TransactionLifecycleTests
         Assert.Equal("{\"Table\":\"12\",\"الملاحظة\":\"بدون بصل\"}", sent["customField"]!.GetValue<string>());
     }
 
+    [Theory]
+    [InlineData(30)]
+    [InlineData("30")]
+    public async Task A_sale_sends_the_result_screen_time_as_a_number(object typed)
+    {
+        using var h = new Harness();
+
+        await h.WaitFinishedAsync(await h.StartOkAsync(Harness.Sale(receiptTimeout: typed)));
+
+        var sent = Assert.Single(h.Terminal.Sent("SALE"))["receiptTimeout"]!;
+        Assert.Equal(System.Text.Json.JsonValueKind.Number, sent.GetValueKind());
+        Assert.Equal(30, sent.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task A_sale_without_a_result_screen_time_sends_no_receiptTimeout()
+    {
+        using var h = new Harness();
+
+        await h.WaitFinishedAsync(await h.StartOkAsync(Harness.Sale(receiptTimeout: "")));
+
+        Assert.False(Assert.Single(h.Terminal.Sent("SALE")).AsObject().ContainsKey("receiptTimeout"));
+    }
+
+    [Fact]
+    public async Task A_settlement_with_a_bad_result_screen_time_is_refused_before_sending()
+    {
+        using var h = new Harness();
+
+        var (status, body) = await h.Client.PostJson(
+            "/api/transactions/settlement", new { terminalSerial = Harness.Serial, receiptTimeout = 0 });
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, status);
+        Assert.Equal("Enter whole seconds from 1 to 60", body!["errors"]!["receiptTimeout"]!.GetValue<string>());
+        Assert.Empty(h.Terminal.Sent("SETTLEMENT"));
+    }
+
     [Fact]
     public async Task A_sale_without_custom_fields_sends_no_customField()
     {

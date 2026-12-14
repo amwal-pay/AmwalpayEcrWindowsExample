@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AmwalECR.Example.Core.Data;
 using AmwalECR.Example.Core.Services;
 using AmwalECR.Example.Core.Terminals;
@@ -90,8 +91,11 @@ public sealed record KeyBody(string? Value);
 // Transactions ------------------------------------------------------------------------
 
 /// <summary>The transaction form as typed — validated by <see cref="TransactionFormState.Validated"/>.</summary>
-/// <summary>Manual settlement: the selected terminal, nothing else. The page confirms first.</summary>
-public sealed record SettlementBody(string? TerminalSerial);
+/// <summary>
+/// Manual settlement: the selected terminal and, optionally, how long the terminal
+/// keeps the summary up (see <see cref="TransactionFormBody.ReceiptTimeout"/>). The page confirms first.
+/// </summary>
+public sealed record SettlementBody(string? TerminalSerial, JsonElement? ReceiptTimeout = null);
 
 public sealed record TransactionFormBody(
     string? TerminalSerial,
@@ -105,7 +109,10 @@ public sealed record TransactionFormBody(
     string? OriginalReference,
     string? MerchantReference,
     // Sale only: the rows of the custom-field editor, as typed, in print order.
-    IReadOnlyList<CustomFieldBody>? CustomFields = null);
+    IReadOnlyList<CustomFieldBody>? CustomFields = null,
+    // Sale, void, refund: seconds the terminal keeps its result screen up, 1 to 60.
+    // A JSON number or the digits as typed; absent, null or "" leaves the terminal's 15.
+    JsonElement? ReceiptTimeout = null);
 
 /// <summary>One row of the custom-field editor, as typed.</summary>
 public sealed record CustomFieldBody(string? Label, string? Value);
@@ -213,6 +220,7 @@ public sealed record FieldLayout(
     bool Amount,
     bool MerchantReference,
     bool CustomFields,
+    bool ReceiptTimeout,
     bool ReferenceSwitch,
     bool OriginalReference,
     bool ReceiptNumber,
@@ -238,6 +246,9 @@ public sealed record ModeMeta(int Value, string Label, bool IpBased, bool Suppor
 /// <summary>The SDK's custom-field limits, so the page caps its inputs the same way.</summary>
 public sealed record CustomFieldsMeta(int MaxFields, int MaxLabelLength, int MaxValueLength);
 
+/// <summary>The result-screen time the SDK and the terminal accept, and the terminal's own default.</summary>
+public sealed record ReceiptTimeoutMeta(int MinSeconds, int MaxSeconds, int DefaultSeconds);
+
 public sealed record AmountMeta(string Min, string Max, int FractionDigits, int MaxDigits);
 
 public sealed record Meta(
@@ -248,6 +259,7 @@ public sealed record Meta(
     int MerchantReferenceMaxLength,
     int ReceiptNumberMaxLength,
     CustomFieldsMeta CustomFields,
+    ReceiptTimeoutMeta ReceiptTimeout,
     int DefaultPort,
     string Today);
 

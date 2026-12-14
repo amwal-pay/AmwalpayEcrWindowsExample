@@ -209,6 +209,25 @@
                                Text="The terminal the original transaction was taken on" />
                 </StackPanel>
 
+                <!-- Sale, void, refund, settlement: how long the terminal keeps its result screen up. Blank is its default. -->
+                <StackPanel Margin="0,0,0,16"
+                            Visibility="{Binding Form.ShowReceiptTimeout, Converter={StaticResource BoolToVisibility}}">
+                    <Label Content="Result _screen (seconds)" Target="{Binding ElementName=ReceiptTimeoutBox}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="ReceiptTimeoutBox"
+                             Style="{StaticResource FieldTextBox}"
+                             ui:TextFilter.Mode="Digits"
+                             MaxLength="2"
+                             Text="{Binding Form.ReceiptTimeout, UpdateSourceTrigger=PropertyChanged}"
+                             ui:FieldState.HasError="{Binding Form.HasReceiptTimeoutError}"
+                             AutomationProperties.HelpText="Optional. 1 to 60 seconds; leave blank for the terminal's 15" />
+                    <TextBlock Style="{StaticResource ErrorText}"
+                               Text="{Binding Form.ReceiptTimeoutError}"
+                               Visibility="{Binding Form.HasReceiptTimeoutError, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Style="{StaticResource CaptionText}"
+                               Margin="2,4,0,0"
+                               Text="Optional. 1 to 60 seconds; leave blank for the terminal's 15" />
+                </StackPanel>
+
                 <!-- Terminal: the dropdown shows "name (serial)"; the card shows what the SDK plan makes of it. -->
                 <TextBlock Style="{StaticResource BodyText}"
                            Margin="0,0,0,16"

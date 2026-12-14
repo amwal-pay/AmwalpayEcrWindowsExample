@@ -57,6 +57,12 @@ public sealed record TransactionFormState
     /// </summary>
     public IReadOnlyList<CustomFieldRow> CustomFieldRows { get; init; } = Array.Empty<CustomFieldRow>();
 
+    /// <summary>
+    /// Seconds the terminal keeps its result screen up, as typed. Blank leaves the
+    /// terminal's own default (<see cref="EcrReceiptTimeout.DefaultSeconds"/>).
+    /// </summary>
+    public string ReceiptTimeoutText { get; init; } = "";
+
     public FormErrors Errors { get; init; } = new();
 
     public bool ShowOtherTerminalSwitch => Type.AllowsOtherTerminal();
@@ -74,6 +80,12 @@ public sealed record TransactionFormState
 
     /// <summary>Another row may be added while there are fewer than the SDK allows.</summary>
     public bool CanAddCustomField => CustomFieldRows.Count < EcrCustomField.MaxFields;
+
+    /// <summary>
+    /// Sale, void, refund and settlement end on a result screen the terminal puts
+    /// away by itself; an inquiry does not.
+    /// </summary>
+    public bool ShowReceiptTimeout => EcrReceiptTimeout.AppliesTo(Type);
 
     public bool LooksUpByReference => ShowReferenceSwitch && LookUpByReference;
 
@@ -117,12 +129,16 @@ public sealed record TransactionFormState
         var merchantRefError = ShowMerchantReference ? MerchantReferenceError(MerchantReference) : null;
         var customFields = ShowCustomFields ? FilledCustomFields(CustomFieldRows) : new List<EcrCustomField>();
         var customFieldsError = ShowCustomFields ? CustomFieldsError(customFields) : null;
+        var (receiptTimeout, receiptTimeoutError) = ShowReceiptTimeout
+            ? ParseReceiptTimeout(ReceiptTimeoutText)
+            : (null, null);
         var terminalError = ShowOriginalTerminal && string.IsNullOrWhiteSpace(OriginalTerminalId)
             ? "Enter the terminal the original was taken on"
             : null;
 
         var errors = new FormErrors(
-            amountError, receiptError, terminalError, referenceError, merchantRefError, customFieldsError);
+            amountError, receiptError, terminalError, referenceError, merchantRefError, customFieldsError,
+            receiptTimeoutError);
         if (errors.Any) return (this with { Errors = errors }, null);
 
         var request = new TransactionRequest
@@ -142,6 +158,7 @@ public sealed record TransactionFormState
                 ? ""
                 : ShowMerchantReference ? MerchantReference.Trim() : "",
             CustomFields = customFields,
+            ReceiptTimeout = receiptTimeout,
         };
         return (this with { Errors = new FormErrors() }, request);
     }
@@ -195,6 +212,23 @@ public sealed record TransactionFormState
         return null;
     }
 
+    /// <summary>
+    /// Blank is "the terminal's default"; otherwise digits only, a whole number of
+    /// seconds from <see cref="EcrReceiptTimeout.MinSeconds"/> to
+    /// <see cref="EcrReceiptTimeout.MaxSeconds"/> — the same rule the SDK and the
+    /// terminal enforce.
+    /// </summary>
+    public static (int? Seconds, string? Error) ParseReceiptTimeout(string text)
+    {
+        var trimmed = text.Trim();
+        if (trimmed.Length == 0) return (null, null);
+        var range = $"Enter whole seconds from {EcrReceiptTimeout.MinSeconds} to {EcrReceiptTimeout.MaxSeconds}";
+        if (!trimmed.All(c => c is >= '0' and <= '9')) return (null, range);
+        if (!int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)) return (null, range);
+        if (seconds < EcrReceiptTimeout.MinSeconds || seconds > EcrReceiptTimeout.MaxSeconds) return (null, range);
+        return (seconds, null);
+    }
+
     private static bool HasForbidden(string text) =>
         text.Any(c => c is '&' or '=' || c < (char)0x20 || c == (char)0x7F);
 
@@ -222,11 +256,13 @@ public sealed record FormErrors(
     string? OriginalTerminalId = null,
     string? OriginalReference = null,
     string? MerchantReference = null,
-    string? CustomFields = null)
+    string? CustomFields = null,
+    string? ReceiptTimeout = null)
 {
     public bool Any =>
         Amount != null || ReceiptNumber != null || OriginalTerminalId != null
-        || OriginalReference != null || MerchantReference != null || CustomFields != null;
+        || OriginalReference != null || MerchantReference != null || CustomFields != null
+        || ReceiptTimeout != null;
 }
 
 /// <summary>One row of the custom-field editor, as typed.</summary>

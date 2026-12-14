@@ -26,7 +26,8 @@ The web sample has **no authentication** and listens on loopback only. Read its
 The samples depend on the SDK through `Directory.Build.props`. The default,
 `EcrSdkDependency=nuget`, restores `AmwalPay.Ecr` 1.0.1 from nuget.org. **That build currently
 fails.** The samples call `CloseReceiptAsync`, `SettlementAsync`, `CheckReachabilityAsync`, and
-`SerialEcrChannel`, and send receipt custom fields with `EcrCustomField`. Those members are in
+`SerialEcrChannel`, send receipt custom fields with `EcrCustomField`, and set how long the
+terminal shows its result with `receiptTimeout`. Those members are in
 the SDK checkout (see its 1.0.5 changelog) and are not in the packages on nuget.org (1.0.0 and
 1.0.1). Build against the SDK source:
 

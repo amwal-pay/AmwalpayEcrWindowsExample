@@ -96,6 +96,45 @@ public sealed class TransactionFormViewModel : ObservableObject
 
     public bool HasMerchantReferenceError => MerchantReferenceError != null;
 
+    // Result screen time (sale, void, refund, settlement). Kept between transactions:
+    // it is how this till wants the terminal to behave, not part of one sale.
+
+    public bool ShowReceiptTimeout => _state.ShowReceiptTimeout;
+
+    public string ReceiptTimeout
+    {
+        get => _state.ReceiptTimeoutText;
+        set
+        {
+            var next = value.Length <= 2 ? value : value[..2];
+            if (next == _state.ReceiptTimeoutText) return;
+            Set(_state with { ReceiptTimeoutText = next, Errors = _state.Errors with { ReceiptTimeout = null } });
+        }
+    }
+
+    public string? ReceiptTimeoutError => _state.Errors.ReceiptTimeout;
+
+    public bool HasReceiptTimeoutError => ReceiptTimeoutError != null;
+
+    /// <summary>
+    /// The result-screen time for a settlement, which is started by its own button
+    /// rather than the form. False, with the reason shown under the field, when what
+    /// is typed is not 1 to 60. A field the form does not show (inquiry) is not used.
+    /// </summary>
+    public bool TryReceiptTimeoutForSettlement(out int? seconds)
+    {
+        seconds = null;
+        if (!_state.ShowReceiptTimeout) return true;
+        var (parsed, error) = TransactionFormState.ParseReceiptTimeout(_state.ReceiptTimeoutText);
+        if (error != null)
+        {
+            Set(_state with { Errors = _state.Errors with { ReceiptTimeout = error } });
+            return false;
+        }
+        seconds = parsed;
+        return true;
+    }
+
     // Custom fields (sale).
     //
     // The rows are a stable collection: Set() refreshes every binding, and a list
