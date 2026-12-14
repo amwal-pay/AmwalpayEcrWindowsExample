@@ -31,7 +31,8 @@ or open `AmwalECR-Example.sln` in Visual Studio 2022 (17.8+) with
 | `project`         | `..\..\AmwalECR-Windows\src\AmwalPay.Ecr\AmwalPay.Ecr.csproj`, a sibling checkout of the SDK; override with `-p:EcrSdkProjectPath=<path to AmwalPay.Ecr.csproj>` |
 
 **Use `project`.** The samples open a USB cable with `SerialEcrChannel`, settle with
-`SettlementAsync`, and check the Hub with `CheckReachabilityAsync`. Those members are in the
+`SettlementAsync`, check the Hub with `CheckReachabilityAsync`, and send receipt custom fields
+with `EcrCustomField`. Those members are in the
 SDK checkout and not in the published packages, so a default (`nuget`) build fails.
 
 ```powershell
@@ -121,6 +122,13 @@ then required; ignored on Web Service). Date defaults to today, cannot be in the
 on the wire as `yyyyMMdd`. A sale's merchant reference is optional, at most 32 printable ASCII
 characters with no space, `&` or `=`; blank means the app generates one. Receipt number is up to
 6 digits.
+
+**Custom receipt fields** (sale only). **+ Add field** adds a label/value row, up to 10; the
+terminal prints them as `Label: Value`, in this order, just above the MERCHANT COPY / CUSTOMER
+COPY label. A row with a blank label and an empty value is skipped; a label is trimmed, a value is
+sent as typed. The form checks the SDK's rules before sending (label 1 to 50 characters and
+unique, value up to 250, no `&`, `=`, line break or tab) and names the row to fix. The rows are
+cleared when the type changes and after a result.
 
 **Amount entry** behaves like the terminal's: no decimal point is typed, digits shift in from
 the right against three fixed decimals (`1` -> `0.001`, `1 2 3 4` -> `1.234`), backspace removes

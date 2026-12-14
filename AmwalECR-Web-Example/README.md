@@ -124,12 +124,12 @@ JSON in, JSON out. Mutating calls (`POST`, `PUT`, `DELETE`) **must** send
 
 | Route                                                           | Purpose                                                                                          |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `GET /api/meta`                                                 | Operations (SDK flags, per-combination field layouts), modes, environments, amount limits, today |
+| `GET /api/meta`                                                 | Operations (SDK flags, per-combination field layouts), modes, environments, amount and custom-field limits, today |
 | `GET/POST /api/terminals`, `PUT/DELETE /api/terminals/{serial}` | Terminals, keyed by serial                                                                       |
 | `GET /api/terminals/{serial}/config`                            | The config card: what the SDK plan makes of the terminal, before paying                          |
 | `GET /api/settings`, `PUT /api/settings/environment`            | Environment; never a key                                                                         |
 | `PUT/DELETE /api/settings/keys/{wifi\|webService}`              | Replace or clear a key (write-only)                                                              |
-| `GET/POST /api/transactions`                                    | Un-acknowledged runs (newest first); start one (`202`, `422`, `409`)                             |
+| `GET/POST /api/transactions`                                    | Un-acknowledged runs (newest first); start one (`202`, `422`, `409`). A sale may carry `customFields: [{ label, value }]`; a broken row answers `422` with `errors.customFields` |
 | `GET /api/transactions/{id}`                                    | Poll the state                                                                                   |
 | `POST /api/transactions/{id}/cancel`                            | Stop waiting                                                                                     |
 | `POST /api/transactions/{id}/inquire`                           | Look an unknown outcome up by its reference                                                      |
