@@ -137,6 +137,12 @@ public sealed record TransactionRequest
     /// </summary>
     public IReadOnlyList<EcrCustomField> CustomFields { get; init; } = Array.Empty<EcrCustomField>();
 
+    /// <summary>
+    /// Seconds the terminal keeps its result screen up (1 to 60); null leaves the
+    /// terminal's default. Sale, void, refund and settlement only.
+    /// </summary>
+    public int? ReceiptTimeout { get; init; }
+
     /// <summary>Whether this names its original by reference rather than receipt number.</summary>
     public bool LooksUpByReference => !string.IsNullOrWhiteSpace(OriginalReference);
 }

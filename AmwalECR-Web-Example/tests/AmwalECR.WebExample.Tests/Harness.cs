@@ -144,13 +144,15 @@ internal sealed class Harness : IDisposable
         string amountDigits = "1234",
         string? merchantReference = null,
         string serial = Serial,
-        object? customFields = null) => new
+        object? customFields = null,
+        object? receiptTimeout = null) => new
     {
         terminalSerial = serial,
         type = "Sale",
         amountDigits,
         merchantReference,
         customFields,
+        receiptTimeout,
     };
 
     /// <summary>Starts a transaction and returns its id.</summary>

@@ -31,6 +31,10 @@ public static class MetaEndpoint
                 EcrCustomField.MaxFields,
                 EcrCustomField.MaxLabelLength,
                 EcrCustomField.MaxValueLength),
+            new ReceiptTimeoutMeta(
+                EcrReceiptTimeout.MinSeconds,
+                EcrReceiptTimeout.MaxSeconds,
+                EcrReceiptTimeout.DefaultSeconds),
             EcrConfig.DefaultPort,
             DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))));
 
@@ -48,6 +52,7 @@ public static class MetaEndpoint
                     Amount: type.RequiresAmount(),
                     MerchantReference: form.ShowMerchantReference,
                     CustomFields: form.ShowCustomFields,
+                    ReceiptTimeout: form.ShowReceiptTimeout,
                     ReferenceSwitch: form.ShowReferenceSwitch,
                     OriginalReference: form.LooksUpByReference,
                     ReceiptNumber: form.ShowReceiptNumber,

@@ -97,6 +97,13 @@
             <p class="caption" id="h-originalTerminalId">The terminal the original transaction was taken on</p>
           </div>
 
+          <div class="field" data-field="receiptTimeout">
+            <label for="f-receiptTimeout">Result screen (seconds)</label>
+            <input id="f-receiptTimeout" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-describedby="e-receiptTimeout h-receiptTimeout">
+            <p class="error" id="e-receiptTimeout" hidden></p>
+            <p class="caption" id="h-receiptTimeout">Optional. 1 to 60 seconds; leave blank for the terminal's 15. Manual settlement uses it too.</p>
+          </div>
+
           <p id="no-terminals" class="body" hidden>No terminals registered yet. <a href="#terminals">Add one from the Terminals screen.</a></p>
 
           <div id="terminal-picker" class="field" hidden>

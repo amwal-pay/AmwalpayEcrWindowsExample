@@ -150,6 +150,9 @@ public class MetaTests
         Assert.True(inquiry["01"]!["originalReference"]!.GetValue<bool>());
         Assert.False(inquiry["01"]!["receiptNumber"]!.GetValue<bool>()); // the reference field gives way
         Assert.False(inquiry["01"]!["originalDate"]!.GetValue<bool>());
+        Assert.True(operations["Sale"]["layouts"]!["00"]!["receiptTimeout"]!.GetValue<bool>());
+        Assert.True(operations["Refund"]["layouts"]!["00"]!["receiptTimeout"]!.GetValue<bool>());
+        Assert.False(inquiry["00"]!["receiptTimeout"]!.GetValue<bool>());
 
         Assert.Equal("An inquiry only reads; nothing is charged", operations["Inquiry"]["amountHelp"]!.GetValue<string>());
         Assert.Equal("Uses the original transaction's amount", operations["Void"]["amountHelp"]!.GetValue<string>());
@@ -178,6 +181,9 @@ public class MetaTests
         Assert.Equal(10, meta["customFields"]!["maxFields"]!.GetValue<int>());
         Assert.Equal(50, meta["customFields"]!["maxLabelLength"]!.GetValue<int>());
         Assert.Equal(250, meta["customFields"]!["maxValueLength"]!.GetValue<int>());
+        Assert.Equal(1, meta["receiptTimeout"]!["minSeconds"]!.GetValue<int>());
+        Assert.Equal(60, meta["receiptTimeout"]!["maxSeconds"]!.GetValue<int>());
+        Assert.Equal(15, meta["receiptTimeout"]!["defaultSeconds"]!.GetValue<int>());
         Assert.Equal(9100, meta["defaultPort"]!.GetValue<int>());
         Assert.Equal(DateTime.Today.ToString("yyyy-MM-dd"), meta["today"]!.GetValue<string>());
     }
@@ -269,6 +275,31 @@ public class FormValidationTests
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, status);
         Assert.Equal(error, Error(body, "customFields"));
+        Assert.Empty(h.Terminal.Sent("SALE"));
+    }
+
+    public static TheoryData<object> BadReceiptTimeouts => new()
+    {
+        // Raw JSON, so 30.0 and 3e1 reach the server as written rather than as 30.
+        System.Text.Json.Nodes.JsonNode.Parse("0")!,
+        System.Text.Json.Nodes.JsonNode.Parse("61")!,
+        System.Text.Json.Nodes.JsonNode.Parse("-5")!,
+        System.Text.Json.Nodes.JsonNode.Parse("30.5")!,
+        System.Text.Json.Nodes.JsonNode.Parse("30.0")!,
+        System.Text.Json.Nodes.JsonNode.Parse("3e1")!,
+        "1.5", "abc", true, new[] { 30 },
+    };
+
+    [Theory]
+    [MemberData(nameof(BadReceiptTimeouts))]
+    public async Task A_result_screen_time_that_is_not_1_to_60_whole_seconds_is_refused(object receiptTimeout)
+    {
+        using var h = new Harness();
+
+        var (status, body) = await Post(h, Harness.Sale(receiptTimeout: receiptTimeout));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, status);
+        Assert.Equal("Enter whole seconds from 1 to 60", Error(body, "receiptTimeout"));
         Assert.Empty(h.Terminal.Sent("SALE"));
     }
 

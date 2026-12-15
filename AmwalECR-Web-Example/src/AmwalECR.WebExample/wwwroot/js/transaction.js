@@ -21,6 +21,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
     type: $('#f-type'),
     amount: $('#f-amount'),
     merchantReference: $('#f-merchantReference'),
+    receiptTimeout: $('#f-receiptTimeout'),
     customFields: $('#f-customFields'),
     customFieldsTitle: $('#cf-title'),
     addCustomField: $('#cf-add'),
@@ -47,7 +48,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
     linkLost: $('#link-lost'),
   };
   const groups = Object.fromEntries([...document.querySelectorAll('#txn-form [data-field]')].map((el) => [el.dataset.field, el]));
-  const errorFields = ['amount', 'merchantReference', 'customFields', 'originalReference', 'receiptNumber', 'originalTerminalId', 'type', 'terminal'];
+  const errorFields = ['amount', 'merchantReference', 'customFields', 'receiptTimeout', 'originalReference', 'receiptNumber', 'originalTerminalId', 'type', 'terminal'];
 
   const operations = new Map(meta.operations.map((op) => [op.value, op]));
 
@@ -71,9 +72,10 @@ export function initTransaction({ meta, onFinished, confirm }) {
 
   // Form state ----------------------------------------------------------------------
 
-  function newForm(type) {
+  function newForm(type, receiptTimeout = '') {
     // Switching type resets the choices that no longer apply, so a terminal id or
-    // reference left over cannot travel with the next operation.
+    // reference left over cannot travel with the next operation. The result-screen
+    // time is kept: it is how this till wants the terminal to behave.
     return {
       type,
       amountDigits: '',
@@ -86,6 +88,8 @@ export function initTransaction({ meta, onFinished, confirm }) {
       merchantReference: '',
       // Sale only: the rows of the custom-field editor, as typed, in print order.
       customFields: [],
+      // Sale, void, refund (and the settlement button): seconds, as typed; '' is the terminal's default.
+      receiptTimeout,
     };
   }
 
@@ -108,6 +112,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
     els.type.value = form.type;
     amountInput.digits = form.amountDigits;
     els.merchantReference.value = form.merchantReference;
+    els.receiptTimeout.value = form.receiptTimeout;
     els.lookUpByReference.checked = form.lookUpByReference;
     els.originalReference.value = form.originalReference;
     els.receiptNumber.value = form.receiptNumber;
@@ -125,6 +130,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
     show(groups.originalDate, shown.originalDate);
     show(groups.otherTerminalSwitch, shown.otherTerminalSwitch);
     show(groups.originalTerminal, shown.originalTerminal);
+    show(groups.receiptTimeout, shown.receiptTimeout);
 
     // Dimmed, with the reason, when the type does not take an amount.
     els.amount.disabled = !shown.amount;
@@ -212,7 +218,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
   // Wiring the inputs ------------------------------------------------------------------
 
   els.type.addEventListener('change', () => {
-    form = newForm(els.type.value);
+    form = newForm(els.type.value, form.receiptTimeout);
     errors = {};
     setMessage('');
     syncForm();
@@ -220,6 +226,13 @@ export function initTransaction({ meta, onFinished, confirm }) {
 
   els.merchantReference.addEventListener('input', () => edit('merchantReference', els.merchantReference.value));
   els.originalReference.addEventListener('input', () => edit('originalReference', els.originalReference.value));
+
+  els.receiptTimeout.addEventListener('input', () => {
+    // Digits only, as the field is typed; the server checks the 1-60 range.
+    const digits = els.receiptTimeout.value.replace(/[^0-9]/g, '').slice(0, 2);
+    els.receiptTimeout.value = digits;
+    edit('receiptTimeout', digits);
+  });
 
   els.receiptNumber.addEventListener('input', () => {
     const digits = els.receiptNumber.value.replace(/[^0-9]/g, '').slice(0, meta.receiptNumberMaxLength);
@@ -358,7 +371,8 @@ export function initTransaction({ meta, onFinished, confirm }) {
     els.settle.disabled = true;
     setMessage('');
     try {
-      adopt(await api.settle(selectedSerial));
+      // An inquiry has no result screen, so its hidden field is not sent.
+      adopt(await api.settle(selectedSerial, layout().receiptTimeout ? form.receiptTimeout : ''));
     } catch (error) {
       handleStartError(error);
     } finally {

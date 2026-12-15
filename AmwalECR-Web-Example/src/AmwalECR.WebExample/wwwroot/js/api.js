@@ -59,7 +59,8 @@ export const api = {
 
   pending: () => request('GET', '/api/transactions'),
   start: (form) => request('POST', '/api/transactions', form),
-  settle: (terminalSerial) => request('POST', '/api/transactions/settlement', { terminalSerial }),
+  settle: (terminalSerial, receiptTimeout) =>
+    request('POST', '/api/transactions/settlement', { terminalSerial, receiptTimeout }),
   reachability: (terminalSerial) => request('POST', '/api/transactions/reachability', { terminalSerial }),
   transaction: (id) => request('GET', `/api/transactions/${enc(id)}`),
   cancel: (id) => request('POST', `/api/transactions/${enc(id)}/cancel`),

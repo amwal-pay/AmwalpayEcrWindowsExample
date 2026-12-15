@@ -195,6 +195,7 @@ public sealed partial class TransactionViewModel : ObservableObject
         if (!CanSettle) return;
         var serial = SelectedConfig?.Terminal.SerialNumber;
         if (serial == null) return;
+        if (!Form.TryReceiptTimeoutForSettlement(out var receiptTimeout)) return;
         if (!_dialogs.Confirm(
                 "Manual settlement",
                 "It closes the current batch and prints the settlement receipt."))
@@ -206,6 +207,7 @@ public sealed partial class TransactionViewModel : ObservableObject
         {
             Type = EcrTransactionType.Settlement,
             TerminalSerial = serial,
+            ReceiptTimeout = receiptTimeout,
         });
     }
 
