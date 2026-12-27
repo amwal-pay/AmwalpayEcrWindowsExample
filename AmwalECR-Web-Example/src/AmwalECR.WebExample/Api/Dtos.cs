@@ -110,6 +110,9 @@ public sealed record TransactionFormBody(
     string? MerchantReference,
     // Sale only: the rows of the custom-field editor, as typed, in print order.
     IReadOnlyList<CustomFieldBody>? CustomFields = null,
+    // Sale only: where the terminal shows all the custom fields, 1 card screen,
+    // 2 receipt, 3 both; absent or null is "Default (card screen)". Ignored without fields.
+    int? PrintAt = null,
     // Sale, void, refund: seconds the terminal keeps its result screen up, 1 to 60.
     // A JSON number or the digits as typed; absent, null or "" leaves the terminal's 15.
     JsonElement? ReceiptTimeout = null);
@@ -243,8 +246,18 @@ public sealed record OperationMeta(
 
 public sealed record ModeMeta(int Value, string Label, bool IpBased, bool Supported, string Hint, string Note);
 
-/// <summary>The SDK's custom-field limits, so the page caps its inputs the same way.</summary>
-public sealed record CustomFieldsMeta(int MaxFields, int MaxLabelLength, int MaxValueLength);
+/// <summary>
+/// The SDK's custom-field limits, so the page caps its inputs the same way, and the
+/// choices of the one "Custom fields shown on" selector, the default first.
+/// </summary>
+public sealed record CustomFieldsMeta(
+    int MaxFields,
+    int MaxLabelLength,
+    int MaxValueLength,
+    IReadOnlyList<PrintAtOptionMeta> PrintAtOptions);
+
+/// <summary>One "Custom fields shown on" choice; <c>Value</c> null sends no <c>printAt</c>.</summary>
+public sealed record PrintAtOptionMeta(int? Value, string Label);
 
 /// <summary>The result-screen time the SDK and the terminal accept, and the terminal's own default.</summary>
 public sealed record ReceiptTimeoutMeta(int MinSeconds, int MaxSeconds, int DefaultSeconds);

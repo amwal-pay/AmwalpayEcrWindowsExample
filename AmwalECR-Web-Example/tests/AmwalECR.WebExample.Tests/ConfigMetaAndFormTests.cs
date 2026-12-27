@@ -181,6 +181,12 @@ public class MetaTests
         Assert.Equal(10, meta["customFields"]!["maxFields"]!.GetValue<int>());
         Assert.Equal(50, meta["customFields"]!["maxLabelLength"]!.GetValue<int>());
         Assert.Equal(250, meta["customFields"]!["maxValueLength"]!.GetValue<int>());
+        var printAt = meta["customFields"]!["printAtOptions"]!.AsArray();
+        Assert.Equal(
+            new[] { "Default (card screen)", "Card screen", "Receipt", "Both" },
+            printAt.Select(o => o!["label"]!.GetValue<string>()).ToArray());
+        Assert.Null(printAt[0]!["value"]);
+        Assert.Equal(new[] { 1, 2, 3 }, printAt.Skip(1).Select(o => o!["value"]!.GetValue<int>()).ToArray());
         Assert.Equal(1, meta["receiptTimeout"]!["minSeconds"]!.GetValue<int>());
         Assert.Equal(60, meta["receiptTimeout"]!["maxSeconds"]!.GetValue<int>());
         Assert.Equal(15, meta["receiptTimeout"]!["defaultSeconds"]!.GetValue<int>());
@@ -275,6 +281,20 @@ public class FormValidationTests
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, status);
         Assert.Equal(error, Error(body, "customFields"));
+        Assert.Empty(h.Terminal.Sent("SALE"));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public async Task Custom_fields_shown_nowhere_known_are_refused_and_nothing_is_sent(int printAt)
+    {
+        using var h = new Harness();
+
+        var (status, body) = await Post(h, Harness.Sale(customFields: new[] { new { label = "Table", value = "12" } }, printAt: printAt));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, status);
+        Assert.Equal("Show the custom fields on the card screen, the receipt or both", Error(body, "customFields"));
         Assert.Empty(h.Terminal.Sent("SALE"));
     }
 

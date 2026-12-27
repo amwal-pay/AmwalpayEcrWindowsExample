@@ -69,8 +69,9 @@
                 </StackPanel>
 
                 <!--
-                    Sale: optional lines the terminal prints on the receipt, in this order,
-                    just above the MERCHANT COPY / CUSTOMER COPY label.
+                    Sale: optional lines the terminal shows, in this order, under the amount
+                    on its card-reading screen, on the receipt just above the MERCHANT COPY /
+                    CUSTOMER COPY label, or both, as the one "Custom fields shown on" selector says.
                 -->
                 <StackPanel Margin="0,0,0,16"
                             Visibility="{Binding Form.ShowCustomFields, Converter={StaticResource BoolToVisibility}}">
@@ -87,7 +88,7 @@
                     </DockPanel>
                     <TextBlock Style="{StaticResource CaptionText}"
                                Margin="2,0,0,6"
-                               Text="Optional. Printed on the terminal receipt, in this order." />
+                               Text="Optional. Shown on the terminal's card-reading screen, its receipt, or both, in this order." />
                     <ItemsControl ItemsSource="{Binding Form.CustomFields}" IsTabStop="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -119,6 +120,21 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <DockPanel Margin="0,0,0,4">
+                        <Label DockPanel.Dock="Left"
+                               Content="Custom fields sho_wn on"
+                               Target="{Binding ElementName=PrintAtBox}"
+                               Style="{StaticResource FieldLabel}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+                        <ComboBox x:Name="PrintAtBox"
+                                  Style="{StaticResource FieldComboBox}"
+                                  ItemsSource="{Binding Form.PrintAtOptions}"
+                                  DisplayMemberPath="Label"
+                                  SelectedItem="{Binding Form.PrintAt, Mode=TwoWay}"
+                                  IsEnabled="{Binding Form.HasCustomFields}"
+                                  AutomationProperties.HelpText="Where the terminal shows all the custom fields" />
+                    </DockPanel>
                     <TextBlock Style="{StaticResource ErrorText}"
                                Text="{Binding Form.CustomFieldsError}"
                                Visibility="{Binding Form.HasCustomFieldsError, Converter={StaticResource BoolToVisibility}}" />

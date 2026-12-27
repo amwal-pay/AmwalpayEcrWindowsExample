@@ -350,12 +350,15 @@ public class TransactionEngineTests : IDisposable
         var request = Sale(reference: "ORDER-7") with
         {
             CustomFields = new[] { new EcrCustomField("Table", "12"), new EcrCustomField("الطاولة", "علي") },
+            PrintAt = EcrPrintAt.Both,
         };
 
         await Run(Engine(terminal.Port), request);
 
         var sent = Assert.Single(terminal.Requests);
-        Assert.Equal("{\"Table\":\"12\",\"الطاولة\":\"علي\"}", sent["customField"]!.GetValue<string>());
+        Assert.Equal(
+            "{\"printAt\":3,\"fields\":[{\"label\":\"Table\",\"value\":\"12\"},{\"label\":\"الطاولة\",\"value\":\"علي\"}]}",
+            sent["customField"]!.GetValue<string>());
     }
 
     [Fact]

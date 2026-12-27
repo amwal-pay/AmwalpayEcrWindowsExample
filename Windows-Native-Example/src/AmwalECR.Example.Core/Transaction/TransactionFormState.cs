@@ -58,6 +58,12 @@ public sealed record TransactionFormState
     public IReadOnlyList<CustomFieldRow> CustomFieldRows { get; init; } = Array.Empty<CustomFieldRow>();
 
     /// <summary>
+    /// The "Custom fields shown on" choice: one setting for all of the sale's
+    /// custom fields. Null is "Default (card screen)": no <c>printAt</c> is sent.
+    /// </summary>
+    public EcrPrintAt? PrintAt { get; init; }
+
+    /// <summary>
     /// Seconds the terminal keeps its result screen up, as typed. Blank leaves the
     /// terminal's own default (<see cref="EcrReceiptTimeout.DefaultSeconds"/>).
     /// </summary>
@@ -128,7 +134,7 @@ public sealed record TransactionFormState
             : null;
         var merchantRefError = ShowMerchantReference ? MerchantReferenceError(MerchantReference) : null;
         var customFields = ShowCustomFields ? FilledCustomFields(CustomFieldRows) : new List<EcrCustomField>();
-        var customFieldsError = ShowCustomFields ? CustomFieldsError(customFields) : null;
+        var customFieldsError = ShowCustomFields ? CustomFieldsError(customFields) ?? PrintAtError(PrintAt) : null;
         var (receiptTimeout, receiptTimeoutError) = ShowReceiptTimeout
             ? ParseReceiptTimeout(ReceiptTimeoutText)
             : (null, null);
@@ -158,6 +164,8 @@ public sealed record TransactionFormState
                 ? ""
                 : ShowMerchantReference ? MerchantReference.Trim() : "",
             CustomFields = customFields,
+            // Only with fields: printAt travels inside customField, which no fields leaves out.
+            PrintAt = customFields.Count == 0 ? null : PrintAt,
             ReceiptTimeout = receiptTimeout,
         };
         return (this with { Errors = new FormErrors() }, request);
@@ -188,7 +196,6 @@ public sealed record TransactionFormState
         {
             return $"At most {EcrCustomField.MaxFields} custom fields";
         }
-        var labels = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < fields.Count; i++)
         {
             var row = i + 1;
@@ -207,10 +214,15 @@ public sealed record TransactionFormState
             {
                 return $"Custom field {row}: no '&', '=', line breaks or tabs";
             }
-            if (!labels.Add(label)) return $"Custom field {row}: the label \"{label}\" is already used";
         }
         return null;
     }
+
+    /// <summary>The SDK's <c>printAt</c> rule: null or a defined <see cref="EcrPrintAt"/>.</summary>
+    public static string? PrintAtError(EcrPrintAt? printAt) =>
+        printAt is EcrPrintAt value && !Enum.IsDefined(value)
+            ? "Show the custom fields on the card screen, the receipt or both"
+            : null;
 
     /// <summary>
     /// Blank is "the terminal's default"; otherwise digits only, a whole number of
@@ -267,3 +279,19 @@ public sealed record FormErrors(
 
 /// <summary>One row of the custom-field editor, as typed.</summary>
 public sealed record CustomFieldRow(string Label = "", string Value = "");
+
+/// <summary>
+/// One choice of the "Custom fields shown on" selector, which applies to all of a
+/// sale's custom fields.
+/// </summary>
+public sealed record PrintAtOption(string Label, EcrPrintAt? Value)
+{
+    /// <summary>The choices, in the order the selector lists them; the first is the default.</summary>
+    public static IReadOnlyList<PrintAtOption> All { get; } = new[]
+    {
+        new PrintAtOption("Default (card screen)", null),
+        new PrintAtOption("Card screen", EcrPrintAt.CardScreen),
+        new PrintAtOption("Receipt", EcrPrintAt.Receipt),
+        new PrintAtOption("Both", EcrPrintAt.Both),
+    };
+}

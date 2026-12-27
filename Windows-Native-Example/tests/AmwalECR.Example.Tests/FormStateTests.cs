@@ -301,9 +301,50 @@ public class TransactionFormStateTests
         Assert.Equal(
             "Custom field 1: a value is at most 250 characters",
             SaleWith(("L", new string('V', 251))).Validated(Serial).Form.Errors.CustomFields);
+        // Labels may repeat.
+        Assert.Null(SaleWith(("Table", "1"), (" Table", "2")).Validated(Serial).Form.Errors.CustomFields);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(EcrPrintAt.CardScreen)]
+    [InlineData(EcrPrintAt.Receipt)]
+    [InlineData(EcrPrintAt.Both)]
+    public void The_one_print_at_choice_goes_with_the_fields(EcrPrintAt? printAt)
+    {
+        var request = (SaleWith(("Table", "12"), ("Waiter", "Ali")) with { PrintAt = printAt }).Validated(Serial).Request!;
+
+        Assert.Equal(new[] { new EcrCustomField("Table", "12"), new EcrCustomField("Waiter", "Ali") }, request.CustomFields);
+        Assert.Equal(printAt, request.PrintAt);
+    }
+
+    [Fact]
+    public void Without_fields_no_print_at_is_sent()
+    {
+        var request = (SaleWith(("", "")) with { PrintAt = EcrPrintAt.Both }).Validated(Serial).Request!;
+
+        Assert.Empty(request.CustomFields);
+        Assert.Null(request.PrintAt);
+    }
+
+    [Fact]
+    public void An_undefined_print_at_is_named_and_nothing_is_sent()
+    {
+        var (form, request) = (SaleWith(("Table", "12")) with { PrintAt = (EcrPrintAt)7 }).Validated(Serial);
+
+        Assert.Null(request);
+        Assert.Equal("Show the custom fields on the card screen, the receipt or both", form.Errors.CustomFields);
+    }
+
+    [Fact]
+    public void The_print_at_choices_start_with_the_default()
+    {
         Assert.Equal(
-            "Custom field 2: the label \"Table\" is already used",
-            SaleWith(("Table", "1"), (" Table", "2")).Validated(Serial).Form.Errors.CustomFields);
+            new[] { "Default (card screen)", "Card screen", "Receipt", "Both" },
+            PrintAtOption.All.Select(o => o.Label).ToArray());
+        Assert.Equal(
+            new EcrPrintAt?[] { null, EcrPrintAt.CardScreen, EcrPrintAt.Receipt, EcrPrintAt.Both },
+            PrintAtOption.All.Select(o => o.Value).ToArray());
     }
 
     [Fact]

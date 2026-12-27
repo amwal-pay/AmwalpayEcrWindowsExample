@@ -132,10 +132,16 @@ public sealed record TransactionRequest
     public string MerchantReference { get; init; } = "";
 
     /// <summary>
-    /// Lines for the sale's receipt, in print order. Empty for any other
+    /// Lines the terminal shows for the sale, in order. Empty for any other
     /// operation, and for a sale sent without them.
     /// </summary>
     public IReadOnlyList<EcrCustomField> CustomFields { get; init; } = Array.Empty<EcrCustomField>();
+
+    /// <summary>
+    /// Where the terminal shows all of <see cref="CustomFields"/>; null leaves it to
+    /// the terminal (card-reading screen). Only set when there are fields.
+    /// </summary>
+    public EcrPrintAt? PrintAt { get; init; }
 
     /// <summary>
     /// Seconds the terminal keeps its result screen up (1 to 60); null leaves the

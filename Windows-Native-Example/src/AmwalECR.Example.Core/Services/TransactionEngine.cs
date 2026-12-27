@@ -186,6 +186,7 @@ public sealed class TransactionEngine
                 request.Amount!.Value,
                 reference,
                 request.CustomFields.Count == 0 ? null : request.CustomFields,
+                request.PrintAt,
                 request.ReceiptTimeout,
                 ct).ConfigureAwait(true),
             EcrTransactionType.Void => await session.VoidAsync(

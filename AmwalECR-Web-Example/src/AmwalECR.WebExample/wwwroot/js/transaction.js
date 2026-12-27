@@ -25,6 +25,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
     customFields: $('#f-customFields'),
     customFieldsTitle: $('#cf-title'),
     addCustomField: $('#cf-add'),
+    printAt: $('#f-printAt'),
     lookUpByReference: $('#f-lookUpByReference'),
     originalReference: $('#f-originalReference'),
     receiptNumber: $('#f-receiptNumber'),
@@ -88,6 +89,7 @@ export function initTransaction({ meta, onFinished, confirm }) {
       merchantReference: '',
       // Sale only: the rows of the custom-field editor, as typed, in print order.
       customFields: [],
+      printAt: null,
       // Sale, void, refund (and the settlement button): seconds, as typed; '' is the terminal's default.
       receiptTimeout,
     };
@@ -192,8 +194,10 @@ export function initTransaction({ meta, onFinished, confirm }) {
       return h('div', { class: 'cf-row' }, label, value, remove);
     });
     els.customFields.replaceChildren(...rows);
-    setText(els.customFieldsTitle, `Custom receipt fields (${form.customFields.length}/${limits.maxFields})`);
+    setText(els.customFieldsTitle, `Custom fields (${form.customFields.length}/${limits.maxFields})`);
     els.addCustomField.disabled = form.customFields.length >= limits.maxFields;
+    els.printAt.disabled = form.customFields.length === 0;
+    els.printAt.value = form.printAt == null ? '' : String(form.printAt);
     if (focusLast) rows.at(-1)?.querySelector('.cf-label').focus();
   }
 
@@ -207,6 +211,14 @@ export function initTransaction({ meta, onFinished, confirm }) {
     delete errors.customFields;
     renderErrors();
   }
+
+  // One "Custom fields shown on" setting for all the rows; '' is the default (no printAt).
+  els.printAt.replaceChildren(
+    ...limits.printAtOptions.map((option) => h('option', { value: option.value ?? '' }, option.label)));
+  els.printAt.addEventListener('change', () => {
+    form.printAt = els.printAt.value === '' ? null : Number(els.printAt.value);
+    clearCustomFieldsError();
+  });
 
   els.addCustomField.addEventListener('click', () => {
     if (form.customFields.length >= limits.maxFields) return;

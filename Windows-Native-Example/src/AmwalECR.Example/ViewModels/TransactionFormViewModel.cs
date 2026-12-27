@@ -144,11 +144,29 @@ public sealed class TransactionFormViewModel : ObservableObject
 
     public ObservableCollection<CustomFieldRowViewModel> CustomFields { get; } = new();
 
-    public string CustomFieldsTitle => $"Custom receipt fields ({CustomFields.Count}/{EcrCustomField.MaxFields})";
+    public string CustomFieldsTitle => $"Custom fields ({CustomFields.Count}/{EcrCustomField.MaxFields})";
 
     public string? CustomFieldsError => _state.Errors.CustomFields;
 
     public bool HasCustomFieldsError => CustomFieldsError != null;
+
+    /// <summary>The choices of the "Custom fields shown on" selector, the default first.</summary>
+    public IReadOnlyList<PrintAtOption> PrintAtOptions => PrintAtOption.All;
+
+    /// <summary>Where the terminal shows all the custom fields; one setting for the sale.</summary>
+    public PrintAtOption PrintAt
+    {
+        get => PrintAtOption.All.FirstOrDefault(o => o.Value == _state.PrintAt) ?? PrintAtOption.All[0];
+        set
+        {
+            var next = (value ?? PrintAtOption.All[0]).Value;
+            if (next == _state.PrintAt) return;
+            Set(_state with { PrintAt = next, Errors = _state.Errors with { CustomFields = null } });
+        }
+    }
+
+    /// <summary>The selector only matters once there is a field to show.</summary>
+    public bool HasCustomFields => CustomFields.Count > 0;
 
     public RelayCommand AddCustomFieldCommand { get; }
 

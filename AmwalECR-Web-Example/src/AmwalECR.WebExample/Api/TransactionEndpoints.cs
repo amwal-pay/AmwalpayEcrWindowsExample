@@ -210,6 +210,8 @@ public static class TransactionFormMapper
             CustomFieldRows = (body.CustomFields ?? Array.Empty<CustomFieldBody>())
                 .Select(f => new CustomFieldRow(f?.Label ?? "", f?.Value ?? ""))
                 .ToList(),
+            // An undefined number is reported by Validated, like a broken row.
+            PrintAt = (EcrPrintAt?)body.PrintAt,
             ReceiptTimeoutText = ReceiptTimeoutText(body.ReceiptTimeout),
         }, null);
     }
