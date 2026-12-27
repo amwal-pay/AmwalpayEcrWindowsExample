@@ -31,8 +31,8 @@ or open `AmwalECR-Example.sln` in Visual Studio 2022 (17.8+) with
 | `project`         | `..\..\AmwalECR-Windows\src\AmwalPay.Ecr\AmwalPay.Ecr.csproj`, a sibling checkout of the SDK; override with `-p:EcrSdkProjectPath=<path to AmwalPay.Ecr.csproj>` |
 
 **Use `project`.** The samples open a USB cable with `SerialEcrChannel`, settle with
-`SettlementAsync`, check the Hub with `CheckReachabilityAsync`, send receipt custom fields
-with `EcrCustomField`, and set how long the terminal shows its result with `receiptTimeout`.
+`SettlementAsync`, check the Hub with `CheckReachabilityAsync`, send custom fields
+with `EcrCustomField` and `EcrPrintAt`, and set how long the terminal shows its result with `receiptTimeout`.
 Those members are in the
 SDK checkout and not in the published packages, so a default (`nuget`) build fails.
 
@@ -124,11 +124,16 @@ on the wire as `yyyyMMdd`. A sale's merchant reference is optional, at most 32 p
 characters with no space, `&` or `=`; blank means the app generates one. Receipt number is up to
 6 digits.
 
-**Custom receipt fields** (sale only). **+ Add field** adds a label/value row, up to 10; the
-terminal prints them as `Label: Value`, in this order, just above the MERCHANT COPY / CUSTOMER
-COPY label. A row with a blank label and an empty value is skipped; a label is trimmed, a value is
-sent as typed. The form checks the SDK's rules before sending (label 1 to 50 characters and
-unique, value up to 250, no `&`, `=`, line break or tab) and names the row to fix. The rows are
+**Custom fields** (sale only). **+ Add field** adds a label/value row, up to 10; the terminal
+shows them as `Label: Value`, in this order. One **Custom fields shown on** selector, for all the
+rows, says where: **Default (card screen)** sends no `printAt` and the terminal shows them under
+the amount on its card-reading screen; **Card screen** sends `printAt` 1 (the same place);
+**Receipt** sends 2 and prints them just above the MERCHANT COPY / CUSTOMER COPY label; **Both**
+sends 3. The SDK puts it inside `customField`, before the fields, and sends nothing when there are
+no rows. A row with a blank
+label and an empty value is skipped; a label is trimmed, a value is sent as typed. The form checks
+the SDK's rules before sending (label 1 to 50 characters, labels may repeat, value up to 250, no
+`&`, `=`, line break or tab) and names the row to fix. The rows are
 cleared when the type changes and after a result.
 
 **Result screen (seconds)** (sale, void, refund, and the **Manual settlement** button). How long

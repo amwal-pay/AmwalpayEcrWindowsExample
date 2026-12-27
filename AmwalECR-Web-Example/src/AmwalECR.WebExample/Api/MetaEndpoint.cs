@@ -30,7 +30,8 @@ public static class MetaEndpoint
             new CustomFieldsMeta(
                 EcrCustomField.MaxFields,
                 EcrCustomField.MaxLabelLength,
-                EcrCustomField.MaxValueLength),
+                EcrCustomField.MaxValueLength,
+                PrintAtOption.All.Select(o => new PrintAtOptionMeta((int?)o.Value, o.Label)).ToList()),
             new ReceiptTimeoutMeta(
                 EcrReceiptTimeout.MinSeconds,
                 EcrReceiptTimeout.MaxSeconds,

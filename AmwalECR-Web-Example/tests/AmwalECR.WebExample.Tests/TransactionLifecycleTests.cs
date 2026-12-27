@@ -54,7 +54,39 @@ public class TransactionLifecycleTests
         await h.WaitFinishedAsync(id);
 
         var sent = Assert.Single(h.Terminal.Sent("SALE"));
-        Assert.Equal("{\"Table\":\"12\",\"الملاحظة\":\"بدون بصل\"}", sent["customField"]!.GetValue<string>());
+        Assert.Equal(
+            "{\"fields\":[{\"label\":\"Table\",\"value\":\"12\"},{\"label\":\"الملاحظة\",\"value\":\"بدون بصل\"}]}",
+            sent["customField"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_sale_sends_the_one_print_at_inside_customField_and_repeated_labels()
+    {
+        using var h = new Harness();
+        var rows = new[]
+        {
+            new { label = "Item", value = "Tea" },
+            new { label = "Item", value = "Cake" },
+        };
+
+        var id = await h.StartOkAsync(Harness.Sale(customFields: rows, printAt: 3));
+        await h.WaitFinishedAsync(id);
+
+        var sent = Assert.Single(h.Terminal.Sent("SALE"));
+        Assert.Equal(
+            "{\"printAt\":3,\"fields\":[{\"label\":\"Item\",\"value\":\"Tea\"},{\"label\":\"Item\",\"value\":\"Cake\"}]}",
+            sent["customField"]!.GetValue<string>());
+        Assert.False(sent.AsObject().ContainsKey("printAt"));
+    }
+
+    [Fact]
+    public async Task A_print_at_without_fields_sends_no_customField()
+    {
+        using var h = new Harness();
+
+        await h.WaitFinishedAsync(await h.StartOkAsync(Harness.Sale(printAt: 2)));
+
+        Assert.False(Assert.Single(h.Terminal.Sent("SALE")).AsObject().ContainsKey("customField"));
     }
 
     [Theory]

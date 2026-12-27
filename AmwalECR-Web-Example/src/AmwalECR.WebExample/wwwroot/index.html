@@ -54,11 +54,14 @@
 
           <div class="field" data-field="customFields">
             <div class="cf-head">
-              <span id="cf-title" class="cf-title">Custom receipt fields (0/10)</span>
+              <span id="cf-title" class="cf-title">Custom fields (0/10)</span>
               <button id="cf-add" type="button" class="text compact">+ Add field</button>
             </div>
-            <p class="caption" id="h-customFields">Optional. Printed on the terminal receipt, in this order.</p>
+            <p class="caption" id="h-customFields">Optional. Shown on the terminal's card-reading screen, its receipt, or both, in this order.</p>
             <div id="f-customFields" class="cf-rows" role="group" aria-labelledby="cf-title" aria-describedby="e-customFields h-customFields"></div>
+            <label class="cf-print-at" for="f-printAt">Custom fields shown on</label>
+            <select id="f-printAt" aria-describedby="h-printAt"></select>
+            <p class="caption" id="h-printAt">One setting for all the fields. Default sends no printAt: the terminal shows them on the card-reading screen.</p>
             <p class="error" id="e-customFields" hidden></p>
           </div>
 

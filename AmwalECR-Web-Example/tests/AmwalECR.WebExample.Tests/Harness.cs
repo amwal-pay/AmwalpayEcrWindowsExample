@@ -145,13 +145,15 @@ internal sealed class Harness : IDisposable
         string? merchantReference = null,
         string serial = Serial,
         object? customFields = null,
-        object? receiptTimeout = null) => new
+        object? receiptTimeout = null,
+        int? printAt = null) => new
     {
         terminalSerial = serial,
         type = "Sale",
         amountDigits,
         merchantReference,
         customFields,
+        printAt,
         receiptTimeout,
     };
 
